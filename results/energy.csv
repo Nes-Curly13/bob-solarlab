@@ -1,0 +1,7 @@
+weather,scenario,pitch_m,modules,dc_kwp,ac_kw,energy_mwh_year,lowest_year_mwh,highest_year_mwh,yield_kwh_per_kwp,performance_ratio,row_shade_loss_pct,row_shade_loss_if_linear_pct,sky_masking_loss_pct,capacity_factor_ac_pct
+reference,compact,3.0,2280,1254.0,1045.0,1980.9,1947.9,2003.5,1580,0.798,0.22,0.04,0.45,21.6
+reference,medium,4.0,1748,961.4,801.2,1526.1,1500.6,1543.6,1587,0.802,0.02,0.01,0.15,21.7
+reference,wide,5.5,1292,710.6,592.2,1129.2,1110.4,1142.2,1589,0.803,0.0,0.0,0.06,21.8
+low,compact,3.0,2280,1254.0,1045.0,1322.2,1285.3,1337.7,1054,0.807,0.17,0.03,0.59,14.4
+low,medium,4.0,1748,961.4,801.2,1019.2,990.8,1031.3,1060,0.811,0.02,0.01,0.2,14.5
+low,wide,5.5,1292,710.6,592.2,754.4,733.4,763.3,1062,0.812,0.0,0.0,0.08,14.5

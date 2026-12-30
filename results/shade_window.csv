@@ -1,0 +1,4 @@
+scenario,pitch_m,clear_from,clear_until,shaded_minutes,daylight_minutes
+compact,3.0,07:47,16:37,174,705
+medium,4.0,06:57,17:26,75,705
+wide,5.5,06:40,17:43,41,705

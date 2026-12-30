@@ -1,0 +1,10 @@
+scenario,pitch_m,solar_time,sun_elevation_deg,sun_azimuth_deg,predicted_inner_row_pct,predicted_park_pct,measured_park_pct
+compact,3.0,0700,11.85,115.11,21.9,19.9,19.5
+compact,3.0,1200,62.04,180.0,0.0,0.0,0.0
+compact,3.0,1730,5.05,245.95,28.1,25.5,25.0
+medium,4.0,0700,11.85,115.11,0.0,0.0,0.0
+medium,4.0,1200,62.04,180.0,0.0,0.0,0.0
+medium,4.0,1730,5.05,245.95,4.2,3.6,3.3
+wide,5.5,0700,11.85,115.11,0.0,0.0,0.0
+wide,5.5,1200,62.04,180.0,0.0,0.0,0.0
+wide,5.5,1730,5.05,245.95,0.0,0.0,0.0

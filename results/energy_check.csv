@@ -1,0 +1,9 @@
+weather,quantity,unit,this_model,global_solar_atlas,difference_pct
+reference,GHI,kWh/m2/year,2005.0,2044.1,-1.9
+reference,DNI,kWh/m2/year,1492.1,1492.1,-0.0
+reference,DHI,kWh/m2/year,922.1,922.1,0.0
+reference,Yield without row shade,kWh/kWp/year,1590.1,1651.0,-3.7
+low,GHI,kWh/m2/year,1503.4,2044.1,-26.5
+low,DNI,kWh/m2/year,746.4,1492.1,-50.0
+low,DHI,kWh/m2/year,783.0,922.1,-15.1
+low,Yield without row shade,kWh/kWp/year,1062.5,1651.0,-35.6

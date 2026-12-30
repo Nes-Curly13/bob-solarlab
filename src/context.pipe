@@ -1,0 +1,27 @@
+# The plot in its surroundings: 1 x 1 km of Copernicus GLO-30 relief, no vertical exaggeration.
+# Rows are simplified to one box per half row. Run from the project folder: load() uses data/context.obj.
+pitch = 4.0
+slope_e = 0.04886
+slope_n = -0.01273
+lift = 2.5           # raises the graded plot above the highest DEM bump inside it
+sun_x = -0.6
+sun_y = -0.45
+sun_z = 0.55
+
+def ground_z(x, y) = slope_e * x + slope_n * y + lift
+def slab(x0, x1, y0, y1, lo, hi) = mesh(
+  [(x, y, ground_z(x, y) + h) for h in (lo, hi) for (x, y) in ((x0,y0),(x1,y0),(x1,y1),(x0,y1))],
+  [(3,2,1,0), (4,5,6,7), (0,1,5,4), (1,2,6,5), (2,3,7,6), (3,0,4,7)])
+
+relief = load("data/context.obj") | smooth(40)
+  | mat("land", color="#8fa35c", color2="#6f8a4a", shader="noise", scale=0.02, roughness=0.95)
+plot = slab(-50, 50, -50, 50, -7, 0) | mat("gravel", color="#c2b59b", roughness=0.95)
+_rows = floor((92 - 2.28 * cos(radians(15))) / pitch + 0.000001) + 1
+_half = box(43.96, 2.28, 0.035) | rot(15, 0, 0) | rot(0, -degrees(atan(slope_e)), 0)
+modules = join([_half | move(x, (j - (_rows - 1) / 2) * pitch, ground_z(x, (j - (_rows - 1) / 2) * pitch) + 0.91)
+  for j in range(_rows) for x in (-24, 24)])
+  | mat("module", color="#14244a", roughness=0.2)
+
+world(physical=2, sun=(sun_x, sun_y, sun_z))
+camera((-520, -640, 330), (20, -10, 0), fov=38)
+render(size=(1280, 720), spp=64, ground=false)

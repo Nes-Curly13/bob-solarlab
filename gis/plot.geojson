@@ -1,0 +1,1 @@
+{"type": "FeatureCollection", "features": [{"type": "Feature", "properties": {"name": "plot", "area_m2": 10000.0}, "geometry": {"type": "Polygon", "coordinates": [[[-76.03445055, 4.51954784], [-76.03354945, 4.51954784], [-76.03354945, 4.52045216], [-76.03445055, 4.52045216], [-76.03445055, 4.51954784]]]}}]}

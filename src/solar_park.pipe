@@ -1,0 +1,115 @@
+# Bob-SolarLab: parametric fixed-tilt PV park on a sloping 100 x 100 m plot.
+# x = east, y = north, z = up, metres. Rows run east-west, modules face south.
+# Every top-level value below can be replaced with --set name=value.
+
+# --- layout
+pitch = 4.0          # distance between row axes, measured south-north
+tilt = 15            # module tilt, degrees
+slope_e = 0.04886    # ground rise per metre east (fitted to the DEM)
+slope_n = -0.01273   # ground rise per metre north
+plot = 100
+road = 4             # width of the perimeter road and of the central road
+low_edge = 0.6       # height of the lower module edge above the ground
+
+# --- module and table
+mod_l = 2.28
+mod_w = 1.13
+mod_t = 0.035
+gap = 0.02           # between modules
+per_table = 19
+table_gap = 0.3      # between tables of one row
+embed = 1.0          # depth of the posts in the ground
+
+# --- view: 0 overview, 1 row detail, 2 from the sun (orthographic), 3 low hero shot
+view = 0
+study = 0            # 1: pale matt modules and a plain sky, so that shadows are easy to read
+module_color = "#14244a"   # the energy model recolours the modules by power
+checks = 1           # 0: skip the geometric checks (animation frames)
+sun_x = 0.0
+sun_y = -0.468855
+sun_z = 0.883275
+
+def ground_z(x, y) = slope_e * x + slope_n * y
+def slab(x0, x1, y0, y1, lo, hi) = mesh(
+  [(x, y, ground_z(x, y) + h) for h in (lo, hi) for (x, y) in ((x0,y0),(x1,y0),(x1,y1),(x0,y1))],
+  [(3,2,1,0), (4,5,6,7), (0,1,5,4), (1,2,6,5), (2,3,7,6), (3,0,4,7)])
+
+_h = plot / 2
+_in = _h - road
+_c = cos(radians(tilt))
+_s = sin(radians(tilt))
+_east = degrees(atan(slope_e))
+_len = per_table * (mod_w + gap) - gap
+_hub = low_edge + mod_l / 2 * _s + mod_t / 2 * _c
+
+# --- ground and maintenance roads
+terrain = slab(-_h, _h, -_h, _h, -2, 0) | mat("grass", color="#8a9a5b", roughness=0.95)
+_lo = -0.1
+_hi = 0.03
+roads = slab(-_h, _h, -_h, -_in, _lo, _hi)
+  | add(slab(-_h, _h, _in, _h, _lo, _hi))
+  | add(slab(-_h, -_in, -_in - 0.5, _in + 0.5, _lo, _hi))
+  | add(slab(_in, _h, -_in - 0.5, _in + 0.5, _lo, _hi))
+  | add(slab(-road / 2, road / 2, -_in - 0.5, _in + 0.5, _lo, _hi))
+  | mat("gravel", color="#b9ab92", roughness=0.95)
+
+# --- one table, modelled about the centre of its module plane
+_mx = [(i - (per_table - 1) / 2) * (mod_w + gap) for i in range(per_table)]
+_frame = box(mod_w, mod_l, mod_t, at=[(x, 0, 0) for x in _mx])
+  | rot(tilt, 0, 0) | rot(0, -_east, 0) | mat("aluminum", color="#c9ccd0", roughness=0.4)
+_glass = box(mod_w - 0.02, mod_l - 0.02, 0.004, at=[(x, 0, mod_t / 2) for x in _mx])
+  | rot(tilt, 0, 0) | rot(0, -_east, 0) | mat("module", color="#e9edf2" if study else module_color, roughness=0.9 if study else 0.15, clearcoat=0 if study else 1, vary=0 if study else 0.3)
+_px = [-_len * 0.4, -_len * 0.2, 0, _len * 0.2, _len * 0.4]
+_py = 0.6
+_purlin = box(_len, 0.06, 0.08, at=[(0, y, -mod_t / 2 - 0.038) for y in (-_py, _py)])
+_rafter = box(0.06, 1.9, 0.08, at=[(x, 0, -mod_t / 2 - 0.113) for x in _px])
+_beams = _purlin | add(_rafter) | rot(tilt, 0, 0) | rot(0, -_east, 0)
+_ra = -(mod_t / 2 + 0.113) / _c
+def post_top(x, y) = _ra + y * _s / _c + slope_e * x
+def post_bot(x, y) = -_hub + ground_z(x, y) - embed
+def post(x, y) = box(0.08, 0.08, post_top(x, y) - post_bot(x, y), z0=post_bot(x, y)) | move(x, y, 0)
+_posts = join([post(x, y * _c) for x in _px for y in (-_py, _py)])
+_structure = _beams | add(_posts) | mat("steel", color="#8d9296", roughness=0.5)
+
+# --- placement
+_reach = mod_l * _c
+rows = floor((2 * _in - _reach) / pitch + 0.000001) + 1
+_ys = [(j - (rows - 1) / 2) * pitch for j in range(rows)]
+_x1 = road / 2 + 0.02 + _len / 2
+_x2 = _x1 + _len + table_gap
+_xs = [-_x2, -_x1, _x1, _x2]
+_at = [(x, y, ground_z(x, y) + _hub) for y in _ys for x in _xs]
+inst(_structure, name="structure", at=_at)
+inst(_frame, name="frame", at=_at)
+inst(_glass, name="glass", at=_at)
+
+# --- checks. All tables are translated copies on one plane, so one table and its
+# neighbours along the row, across rows and on the diagonal stand for all of them.
+def place(p, i, j) = p | move(_xs[i], _ys[j], ground_z(_xs[i], _ys[j]) + _hub)
+_one = box(mod_w, mod_l, mod_t)
+_a = place(_frame, 2, 0)
+_sa = place(_structure, 2, 0)
+_row_gap = clearance(_a, place(_frame, 2, 1)) if checks else 9
+_row_gap_s = clearance(_a, place(_structure, 2, 1)) if checks else 9
+_side_gap = clearance(_a, place(_frame, 3, 0)) if checks else 9
+_diag_gap = clearance(_a, place(_frame, 3, 1)) if checks else 9
+_ground_gap = clearance(_a, terrain) if checks else 9
+_road_gap = min(clearance(_a, roads), clearance(place(_frame, 3, rows - 1), roads), clearance(place(_frame, 0, 0), roads)) if checks else 9
+_road_gap_s = min(clearance(_sa, roads), clearance(place(_structure, 3, rows - 1), roads), clearance(place(_structure, 0, 0), roads)) if checks else 9
+assert abs(size_x(_one) - 1.13) < 0.000001 and abs(size_y(_one) - 2.28) < 0.000001, "module is not 2.28 x 1.13 m"
+assert abs(size_x(terrain) - 100) < 0.000001 and abs(size_y(terrain) - 100) < 0.000001, "plot is not 100 x 100 m"
+assert _row_gap > 0.3 and _row_gap_s > 0.3, "rows collide or leave no room"
+assert _side_gap > 0.2 and _diag_gap > 0.2, "tables of a row collide"
+assert _ground_gap > 0.5, "modules too close to the ground"
+assert _road_gap > 0.3 and _road_gap_s > 0, "a table stands in a road"
+_buried = volume(_sa | intersect(terrain)) if checks else 10 * 0.08 * 0.08 * embed
+assert abs(_buried - 10 * 0.08 * 0.08 * embed) < 0.001, "posts are not embedded as intended"
+print("METRICS", rows, len(_at), len(_at) * per_table, _row_gap, _side_gap, _ground_gap, _road_gap, _row_gap_s)
+
+# --- light, camera
+_sky = (0.62, 0.7, 0.8)
+world(top=_sky, horizon=_sky, bottom=_sky, strength=0.2, sun=(sun_x, sun_y, sun_z), sun_strength=6, sun_size=0.53) if study else world(physical=2, sun=(sun_x, sun_y, sun_z))
+_cams = [((-72, -112, 70), (0, -6, 0)), ((-5, -13, 10), (5.5, 0.5, 0.8)),
+  ((300 * sun_x, 300 * sun_y, 300 * sun_z), (0, 0, 0)), ((-53, -62, 9), (-8, -10, -2))]
+camera(_cams[view][0], _cams[view][1], fov=[42, 45, 40, 50][view], ortho=view == 2)
+render(size=(1280, 720), spp=64, ground=false)

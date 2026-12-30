@@ -1,0 +1,4 @@
+scenario,pitch_m,gcr,rows,tables,modules,module_area_m2,ground_covered_m2,ground_covered_pct,clear_between_rows_m,clear_between_tables_m,clear_to_ground_m,clear_to_road_m,all_watertight,build_ms,build_with_checks_ms,glb_kb
+compact,3.0,0.76,30,120,2280,5874.2,5674.0,56.7,0.988,0.326,0.585,0.555,True,16,48,95
+medium,4.0,0.57,23,92,1748,4503.5,4350.1,43.5,1.889,0.326,0.585,0.555,True,14,39,85
+wide,5.5,0.415,17,68,1292,3328.7,3215.3,32.2,3.348,0.326,0.585,0.555,True,16,27,78

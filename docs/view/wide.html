@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-+nzyiXR+AzK6ohdqs5DTgQRCFBzQnbnevVnODAKJHws='; style-src 'sha256-OOqmHhrkn5FxxlboqgoPiWn6pwiTinsmaP9qHjdcYFY='; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Bob live preview</title>
+<style>
+:root{--bg:#ececeb;--panel:#fafaf9;--ink:#171717;--dim:#666;--line:#0000001f;--on:#171717;--onink:#fafaf9}
+@media(prefers-color-scheme:dark){:root{--bg:#1b1b1b;--panel:#242424;--ink:#f1f1f0;--dim:#a2a2a0;--line:#ffffff24;--on:#f1f1f0;--onink:#171717}}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-text-size-adjust:100%}
+body{display:flex;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+main{position:relative;flex:1;min-width:0;min-height:0}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline-offset:-2px}
+button{font:inherit;color:inherit;background:none;border:0;border-radius:7px;min-height:36px;padding:0 12px;cursor:pointer;white-space:nowrap}
+button:hover{background:var(--line)}
+button:focus-visible,canvas:focus-visible,input:focus-visible{outline:2px solid var(--ink)}
+button[aria-pressed=true]{background:var(--on);color:var(--onink)}
+button:disabled{opacity:.5;cursor:default}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px}
+#top{position:absolute;left:12px;top:12px;max-width:calc(100% - 24px);padding:7px 12px 8px;pointer-events:none}
+header{display:flex;gap:10px;align-items:baseline}
+header b{font-size:17px;font-weight:650}
+header a{color:inherit;pointer-events:auto}
+#file{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#status{color:var(--dim);white-space:nowrap;font-variant-numeric:tabular-nums}
+#status::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;border:1.5px solid currentColor;vertical-align:1px}
+#status.ok::before{background:currentColor}
+#status.busy::before{animation:blink .8s infinite alternate}
+@keyframes blink{to{opacity:.15}}
+#info{color:var(--dim);font-variant-numeric:tabular-nums}
+#info strong{color:var(--ink);font-weight:600}
+#low{position:absolute;left:12px;right:12px;bottom:12px;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
+#low>*{pointer-events:auto}
+#flyHelp{padding:5px 10px;text-align:center;font-size:13px}
+#flyHelp span+span{display:none}
+@media(pointer:coarse){#flyHelp span:first-child{display:none}#flyHelp span+span{display:inline}}
+#tools{display:flex;flex-wrap:wrap;justify-content:center;padding:4px;gap:2px;max-width:100%}
+#anim{display:flex;align-items:center;gap:8px;padding:4px 10px 4px 4px;width:min(460px,100%)}
+#anim input{flex:1;min-width:0;accent-color:var(--ink)}
+#anim select{font:inherit;color:inherit;background:var(--panel);border:0;max-width:9em}
+#time{font-variant-numeric:tabular-nums;color:var(--dim)}
+#error{align-self:flex-start;max-width:min(680px,100%);padding:12px 14px;max-height:45vh;overflow:auto;border-color:var(--ink);border-width:1.5px}
+#error h2,aside h2{font-size:14px;font-weight:650}
+#error pre{font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0}
+#error .src{white-space:pre;overflow-x:auto;padding:6px 8px;background:var(--bg);border-radius:6px}
+#error p{color:var(--dim)}
+aside{display:flex;flex-direction:column;border-left:1px solid var(--line);background:var(--panel);min-height:0;min-width:0}
+aside>div:first-child{display:flex;align-items:center;justify-content:space-between;padding:8px 6px 8px 14px;gap:4px;flex:none}
+aside h2{flex:1}
+#parts{width:270px}
+#list{overflow:auto;padding:0 6px 10px;flex:1;list-style:none}
+#list li{display:flex;align-items:center;gap:2px}
+#list .n{flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;padding:0 8px}
+#list .sel{background:var(--line)}
+#list small{color:var(--dim)}
+#list .off .n{opacity:.4}
+#list .eye{min-width:54px;padding:0 6px;color:var(--dim);font-size:12px}
+#warn{padding:10px 14px;border-top:1px solid var(--line);color:var(--dim);font-size:13px;max-height:30%;overflow:auto;white-space:pre-line;overflow-wrap:anywhere}
+#shot{width:min(46vw,820px)}
+#pic{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 12px;position:relative}
+#pic img{max-width:100%;max-height:100%;border-radius:4px}
+#pic.busy img{opacity:.35}
+#note{padding:10px 14px;color:var(--dim);flex:none;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#hello{position:absolute;inset:0;display:grid;place-items:center;color:var(--dim);pointer-events:none;text-align:center;padding:24px}
+@media(max-width:720px){
+body{flex-direction:column}
+aside{border-left:0;border-top:1px solid var(--line);width:auto!important;height:42%}
+#tools{width:100%;justify-content:space-between}
+#tools button{padding:0 5px;min-height:44px;flex:1}
+#list button{min-height:44px}
+}
+@media(prefers-reduced-motion:reduce){#status.busy::before{animation:none}}
+</style>
+</head>
+<body>
+<main>
+<canvas id="view" tabindex="0" aria-label="3D view of the model. Drag to turn, scroll or pinch to zoom, right drag or two fingers to move, double tap a part to focus on it. Arrow keys turn the view."></canvas>
+<div id="hello">Waiting for the first model</div>
+<div id="top" class="card"><header><b>Bob</b><span id="file"></span><span id="status" role="status">Connecting</span></header><div id="info"></div></div>
+<div id="low">
+<section id="error" class="card" role="alert" hidden><h2>The script has an error</h2><pre id="msg"></pre><pre id="src" class="src"></pre><p id="last"></p></section>
+<div id="anim" class="card" hidden><button id="play" aria-pressed="false">Play</button><select id="clip" aria-label="Animation"></select><input id="scrub" type="range" min="0" max="1" step="0.001" value="0" aria-label="Time in the animation"><span id="time"></span></div>
+<div id="flyHelp" class="card" hidden>Drag to look · <span>WASD move · Q/E down/up · Shift faster · Esc to orbit</span><span>Pinch to fly · Two fingers to pan</span></div>
+<div id="tools" class="card" role="toolbar" aria-label="View">
+<button id="frame" title="Show everything (F)">Frame</button>
+<button id="camera" title="Back to the script's camera (C)">Camera</button>
+<button id="fly" title="Fly from here (V)" aria-pressed="false" aria-describedby="flyHelp" disabled>Fly</button>
+<button id="wire" title="Show triangle edges (W)" aria-pressed="false">Wire</button>
+<button id="bparts" title="List of parts (P)" aria-pressed="false">Parts</button>
+<button id="render" title="Path trace this view with Bob (R)" aria-pressed="false">Render</button>
+<button id="save" title="Save the model as a GLB file" hidden>Save</button>
+</div></div>
+</main>
+<aside id="parts" aria-label="Parts" hidden><div><h2 id="count">Parts</h2><button id="all">Show all</button><button id="xparts">Close</button></div><ul id="list"></ul><div id="warn" hidden></div></aside>
+<aside id="shot" aria-label="Render" hidden><div><h2>Render</h2><button id="again">Again</button><button id="fine">Finer</button><button id="xshot">Close</button></div><div id="pic"><img alt="Path traced picture of the model" hidden></div><div id="note" role="status"></div></aside>
+<script type="application/json" id="saved">{"state": {"parts": {"terrain": {"faces": 6, "watertight": true}, "roads": {"faces": 26, "watertight": true}, "structure_0": {"faces": 332, "watertight": true}, "structure_1": {"faces": 332, "watertight": true}, "structure_2": {"faces": 332, "watertight": true}, "structure_3": {"faces": 332, "watertight": true}, "structure_4": {"faces": 332, "watertight": true}, "structure_5": {"faces": 332, "watertight": true}, "structure_6": {"faces": 332, "watertight": true}, "structure_7": {"faces": 332, "watertight": true}, "structure_8": {"faces": 332, "watertight": true}, "structure_9": {"faces": 332, "watertight": true}, "structure_10": {"faces": 332, "watertight": true}, "structure_11": {"faces": 332, "watertight": true}, "structure_12": {"faces": 332, "watertight": true}, "structure_13": {"faces": 332, "watertight": true}, "structure_14": {"faces": 332, "watertight": true}, "structure_15": {"faces": 332, "watertight": true}, "structure_16": {"faces": 332, "watertight": true}, "structure_17": {"faces": 332, "watertight": true}, "structure_18": {"faces": 332, "watertight": true}, "structure_19": {"faces": 332, "watertight": true}, "structure_20": {"faces": 332, "watertight": true}, "structure_21": {"faces": 332, "watertight": true}, "structure_22": {"faces": 332, "watertight": true}, "structure_23": {"faces": 332, "watertight": true}, "structure_24": {"faces": 332, "watertight": true}, "structure_25": {"faces": 332, "watertight": true}, "structure_26": {"faces": 332, "watertight": true}, "structure_27": {"faces": 332, "watertight": true}, "structure_28": {"faces": 332, "watertight": true}, "structure_29": {"faces": 332, "watertight": true}, "structure_30": {"faces": 332, "watertight": true}, "structure_31": {"faces": 332, "watertight": true}, "structure_32": {"faces": 332, "watertight": true}, "structure_33": {"faces": 332, "watertight": true}, "structure_34": {"faces": 332, "watertight": true}, "structure_35": {"faces": 332, "watertight": true}, "structure_36": {"faces": 332, "watertight": true}, "structure_37": {"faces": 332, "watertight": true}, "structure_38": {"faces": 332, "watertight": true}, "structure_39": {"faces": 332, "watertight": true}, "structure_40": {"faces": 332, "watertight": true}, "structure_41": {"faces": 332, "watertight": true}, "structure_42": {"faces": 332, "watertight": true}, "structure_43": {"faces": 332, "watertight": true}, "structure_44": {"faces": 332, "watertight": true}, "structure_45": {"faces": 332, "watertight": true}, "structure_46": {"faces": 332, "watertight": true}, "structure_47": {"faces": 332, "watertight": true}, "structure_48": {"faces": 332, "watertight": true}, "structure_49": {"faces": 332, "watertight": true}, "structure_50": {"faces": 332, "watertight": true}, "structure_51": {"faces": 332, "watertight": true}, "structure_52": {"faces": 332, "watertight": true}, "structure_53": {"faces": 332, "watertight": true}, "structure_54": {"faces": 332, "watertight": true}, "structure_55": {"faces": 332, "watertight": true}, "structure_56": {"faces": 332, "watertight": true}, "structure_57": {"faces": 332, "watertight": true}, "structure_58": {"faces": 332, "watertight": true}, "structure_59": {"faces": 332, "watertight": true}, "structure_60": {"faces": 332, "watertight": true}, "structure_61": {"faces": 332, "watertight": true}, "structure_62": {"faces": 332, "watertight": true}, "structure_63": {"faces": 332, "watertight": true}, "structure_64": {"faces": 332, "watertight": true}, "structure_65": {"faces": 332, "watertight": true}, "structure_66": {"faces": 332, "watertight": true}, "structure_67": {"faces": 332, "watertight": true}, "frame_0": {"faces": 114, "watertight": true}, "frame_1": {"faces": 114, "watertight": true}, "frame_2": {"faces": 114, "watertight": true}, "frame_3": {"faces": 114, "watertight": true}, "frame_4": {"faces": 114, "watertight": true}, "frame_5": {"faces": 114, "watertight": true}, "frame_6": {"faces": 114, "watertight": true}, "frame_7": {"faces": 114, "watertight": true}, "frame_8": {"faces": 114, "watertight": true}, "frame_9": {"faces": 114, "watertight": true}, "frame_10": {"faces": 114, "watertight": true}, "frame_11": {"faces": 114, "watertight": true}, "frame_12": {"faces": 114, "watertight": true}, "frame_13": {"faces": 114, "watertight": true}, "frame_14": {"faces": 114, "watertight": true}, "frame_15": {"faces": 114, "watertight": true}, "frame_16": {"faces": 114, "watertight": true}, "frame_17": {"faces": 114, "watertight": true}, "frame_18": {"faces": 114, "watertight": true}, "frame_19": {"faces": 114, "watertight": true}, "frame_20": {"faces": 114, "watertight": true}, "frame_21": {"faces": 114, "watertight": true}, "frame_22": {"faces": 114, "watertight": true}, "frame_23": {"faces": 114, "watertight": true}, "frame_24": {"faces": 114, "watertight": true}, "frame_25": {"faces": 114, "watertight": true}, "frame_26": {"faces": 114, "watertight": true}, "frame_27": {"faces": 114, "watertight": true}, "frame_28": {"faces": 114, "watertight": true}, "frame_29": {"faces": 114, "watertight": true}, "frame_30": {"faces": 114, "watertight": true}, "frame_31": {"faces": 114, "watertight": true}, "frame_32": {"faces": 114, "watertight": true}, "frame_33": {"faces": 114, "watertight": true}, "frame_34": {"faces": 114, "watertight": true}, "frame_35": {"faces": 114, "watertight": true}, "frame_36": {"faces": 114, "watertight": true}, "frame_37": {"faces": 114, "watertight": true}, "frame_38": {"faces": 114, "watertight": true}, "frame_39": {"faces": 114, "watertight": true}, "frame_40": {"faces": 114, "watertight": true}, "frame_41": {"faces": 114, "watertight": true}, "frame_42": {"faces": 114, "watertight": true}, "frame_43": {"faces": 114, "watertight": true}, "frame_44": {"faces": 114, "watertight": true}, "frame_45": {"faces": 114, "watertight": true}, "frame_46": {"faces": 114, "watertight": true}, "frame_47": {"faces": 114, "watertight": true}, "frame_48": {"faces": 114, "watertight": true}, "frame_49": {"faces": 114, "watertight": true}, "frame_50": {"faces": 114, "watertight": true}, "frame_51": {"faces": 114, "watertight": true}, "frame_52": {"faces": 114, "watertight": true}, "frame_53": {"faces": 114, "watertight": true}, "frame_54": {"faces": 114, "watertight": true}, "frame_55": {"faces": 114, "watertight": true}, "frame_56": {"faces": 114, "watertight": true}, "frame_57": {"faces": 114, "watertight": true}, "frame_58": {"faces": 114, "watertight": true}, "frame_59": {"faces": 114, "watertight": true}, "frame_60": {"faces": 114, "watertight": true}, "frame_61": {"faces": 114, "watertight": true}, "frame_62": {"faces": 114, "watertight": true}, "frame_63": {"faces": 114, "watertight": true}, "frame_64": {"faces": 114, "watertight": true}, "frame_65": {"faces": 114, "watertight": true}, "frame_66": {"faces": 114, "watertight": true}, "frame_67": {"faces": 114, "watertight": true}, "glass_0": {"faces": 114, "watertight": true}, "glass_1": {"faces": 114, "watertight": true}, "glass_2": {"faces": 114, "watertight": true}, "glass_3": {"faces": 114, "watertight": true}, "glass_4": {"faces": 114, "watertight": true}, "glass_5": {"faces": 114, "watertight": true}, "glass_6": {"faces": 114, "watertight": true}, "glass_7": {"faces": 114, "watertight": true}, "glass_8": {"faces": 114, "watertight": true}, "glass_9": {"faces": 114, "watertight": true}, "glass_10": {"faces": 114, "watertight": true}, "glass_11": {"faces": 114, "watertight": true}, "glass_12": {"faces": 114, "watertight": true}, "glass_13": {"faces": 114, "watertight": true}, "glass_14": {"faces": 114, "watertight": true}, "glass_15": {"faces": 114, "watertight": true}, "glass_16": {"faces": 114, "watertight": true}, "glass_17": {"faces": 114, "watertight": true}, "glass_18": {"faces": 114, "watertight": true}, "glass_19": {"faces": 114, "watertight": true}, "glass_20": {"faces": 114, "watertight": true}, "glass_21": {"faces": 114, "watertight": true}, "glass_22": {"faces": 114, "watertight": true}, "glass_23": {"faces": 114, "watertight": true}, "glass_24": {"faces": 114, "watertight": true}, "glass_25": {"faces": 114, "watertight": true}, "glass_26": {"faces": 114, "watertight": true}, "glass_27": {"faces": 114, "watertight": true}, "glass_28": {"faces": 114, "watertight": true}, "glass_29": {"faces": 114, "watertight": true}, "glass_30": {"faces": 114, "watertight": true}, "glass_31": {"faces": 114, "watertight": true}, "glass_32": {"faces": 114, "watertight": true}, "glass_33": {"faces": 114, "watertight": true}, "glass_34": {"faces": 114, "watertight": true}, "glass_35": {"faces": 114, "watertight": true}, "glass_36": {"faces": 114, "watertight": true}, "glass_37": {"faces": 114, "watertight": true}, "glass_38": {"faces": 114, "watertight": true}, "glass_39": {"faces": 114, "watertight": true}, "glass_40": {"faces": 114, "watertight": true}, "glass_41": {"faces": 114, "watertight": true}, "glass_42": {"faces": 114, "watertight": true}, "glass_43": {"faces": 114, "watertight": true}, "glass_44": {"faces": 114, "watertight": true}, "glass_45": {"faces": 114, "watertight": true}, "glass_46": {"faces": 114, "watertight": true}, "glass_47": {"faces": 114, "watertight": true}, "glass_48": {"faces": 114, "watertight": true}, "glass_49": {"faces": 114, "watertight": true}, "glass_50": {"faces": 114, "watertight": true}, "glass_51": {"faces": 114, "watertight": true}, "glass_52": {"faces": 114, "watertight": true}, "glass_53": {"faces": 114, "watertight": true}, "glass_54": {"faces": 114, "watertight": true}, "glass_55": {"faces": 114, "watertight": true}, "glass_56": {"faces": 114, "watertight": true}, "glass_57": {"faces": 114, "watertight": true}, "glass_58": {"faces": 114, "watertight": true}, "glass_59": {"faces": 114, "watertight": true}, "glass_60": {"faces": 114, "watertight": true}, "glass_61": {"faces": 114, "watertight": true}, "glass_62": {"faces": 114, "watertight": true}, "glass_63": {"faces": 114, "watertight": true}, "glass_64": {"faces": 114, "watertight": true}, "glass_65": {"faces": 114, "watertight": true}, "glass_66": {"faces": 114, "watertight": true}, "glass_67": {"faces": 114, "watertight": true}}, "hints": {"world": {"strength": 0.2, "sun_strength": 6.0}, "floor": false}, "name": "wide", "status": "ok", "error": null}, "model": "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", "picture": null}</script>
+<script>
+'use strict';
+// Bob live preview: a small WebGL2 viewer for the GLB files Bob writes. No libraries.
+const $ = id => document.getElementById(id), KEY = new URLSearchParams(location.search).get('k');
+const url = p => KEY ? p + (p.includes('?') ? '&' : '?') + 'k=' + encodeURIComponent(KEY) : p;
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const canvas = $('view');
+const gl = canvas.getContext('webgl2', {alpha: false, antialias: true, powerPreference: 'high-performance'});
+if (!gl) $('hello').textContent = 'This browser has no WebGL2, which the 3D view needs. Render still works.';
+
+// ---- vectors and matrices (column-major, as in glTF)
+const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const mulv = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const len = a => Math.hypot(a[0], a[1], a[2]);
+const norm = a => mulv(a, 1 / (len(a) || 1));
+const ID = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+const point = (m, p) => [m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12], m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13], m[2] * p[0] + m[6] * p[1] + m[10] * p[2] + m[14]];
+const vector = (m, p) => [m[0] * p[0] + m[4] * p[1] + m[8] * p[2], m[1] * p[0] + m[5] * p[1] + m[9] * p[2], m[2] * p[0] + m[6] * p[1] + m[10] * p[2]];
+function mul(a, b) {
+  const o = new Array(16);
+  for (let c = 0; c < 16; c += 4) for (let r = 0; r < 4; r++)
+    o[c + r] = a[r] * b[c] + a[r + 4] * b[c + 1] + a[r + 8] * b[c + 2] + a[r + 12] * b[c + 3];
+  return o;
+}
+function trs(t, q, s) {
+  const x = q[0], y = q[1], z = q[2], w = q[3];
+  return [(1 - 2 * (y * y + z * z)) * s[0], 2 * (x * y + z * w) * s[0], 2 * (x * z - y * w) * s[0], 0,
+    2 * (x * y - z * w) * s[1], (1 - 2 * (x * x + z * z)) * s[1], 2 * (y * z + x * w) * s[1], 0,
+    2 * (x * z + y * w) * s[2], 2 * (y * z - x * w) * s[2], (1 - 2 * (x * x + y * y)) * s[2], 0, t[0], t[1], t[2], 1];
+}
+function invert(m) { // affine
+  const a = [m[0], m[1], m[2]], b = [m[4], m[5], m[6]], c = [m[8], m[9], m[10]];
+  const x = cross(b, c), y = cross(c, a), z = cross(a, b), d = 1 / (dot(a, x) || 1e-30), t = [m[12], m[13], m[14]];
+  return [x[0] * d, y[0] * d, z[0] * d, 0, x[1] * d, y[1] * d, z[1] * d, 0, x[2] * d, y[2] * d, z[2] * d, 0,
+    -dot(x, t) * d, -dot(y, t) * d, -dot(z, t) * d, 1];
+}
+function lookFrom(eye, right, up, fwd) {
+  return [right[0], up[0], -fwd[0], 0, right[1], up[1], -fwd[1], 0, right[2], up[2], -fwd[2], 0,
+    -dot(right, eye), -dot(up, eye), dot(fwd, eye), 1];
+}
+const perspective = (tx, ty, n, f) => [1 / tx, 0, 0, 0, 0, 1 / ty, 0, 0, 0, 0, (n + f) / (n - f), -1, 0, 0, 2 * n * f / (n - f), 0];
+function basis(fwd) {
+  let r = cross(fwd, [0, 1, 0]);
+  r = len(r) < 1e-5 ? [1, 0, 0] : norm(r);
+  return [r, cross(r, fwd)];
+}
+
+// ---- shaders
+const VERT = `#version 300 es
+precision highp float;
+layout(location=0) in vec3 aP; layout(location=1) in vec3 aN;
+layout(location=2) in vec4 i0; layout(location=3) in vec4 i1; layout(location=4) in vec4 i2; layout(location=5) in vec2 iF;
+layout(location=6) in uvec4 aJ; layout(location=7) in vec4 aW; layout(location=8) in vec2 aT;
+uniform mat4 vp; uniform bool skin; uniform highp sampler2D joints;
+out vec3 P, N; out vec2 T; flat out vec2 F;
+mat4 joint(uint j) { int k = int(j) * 4;
+  return mat4(texelFetch(joints, ivec2(k & 1023, k >> 10), 0), texelFetch(joints, ivec2((k + 1) & 1023, k >> 10), 0),
+    texelFetch(joints, ivec2((k + 2) & 1023, k >> 10), 0), texelFetch(joints, ivec2((k + 3) & 1023, k >> 10), 0)); }
+void main() {
+  mat4 m = transpose(mat4(i0, i1, i2, vec4(0, 0, 0, 1)));
+  if (skin) m = joint(aJ.x) * aW.x + joint(aJ.y) * aW.y + joint(aJ.z) * aW.z + joint(aJ.w) * aW.w;
+  vec4 w = m * vec4(aP, 1); P = w.xyz; F = iF; T = aT;
+  N = cross(m[1].xyz, m[2].xyz) * aN.x + cross(m[2].xyz, m[0].xyz) * aN.y + cross(m[0].xyz, m[1].xyz) * aN.z;
+  gl_Position = vp * w;
+}`;
+const TONE = `
+uniform float expo; uniform int tone;
+float agc(float x) { float v = clamp((log2(max(x, 1e-10)) + 12.47393) / 16.5, 0., 1.), a = v * v, b = a * a;
+  return 15.5 * b * a - 40.14 * b * v + 31.96 * b - 6.868 * a * v + .4298 * a + .1191 * v - .00232; }
+vec3 show(vec3 c) { // Bob's tone curves, then sRGB
+  c *= expo;
+  if (tone == 0) { c *= .8; c = clamp(c * (2.51 * c + .03) / (c * (2.43 * c + .59) + .14), 0., 1.); }
+  else if (tone == 1) {
+    vec3 g = vec3(agc(dot(c, vec3(.8425, .0784, .0792))), agc(dot(c, vec3(.0423, .8785, .0792))), agc(dot(c, vec3(.0424, .0784, .8791))));
+    c = pow(max(vec3(dot(g, vec3(1.1969, -.098, -.099)), dot(g, vec3(-.0529, 1.1519, -.099)), dot(g, vec3(-.053, -.098, 1.1511))), 0.), vec3(2.2));
+  } else if (tone == 2) c = 1. - exp(-c * 1.2);
+  c = clamp(c, 0., 1.);
+  return mix(c * 12.92, 1.055 * pow(c, vec3(1. / 2.4)) - .055, step(.0031308, c));
+}`;
+const LIGHT = `
+#define ML 12
+uniform int nL; uniform vec4 Lp[ML], Ld[ML]; uniform vec3 Lc[ML]; uniform vec2 Ls[ML];
+uniform int keyL; uniform mat4 lvp; uniform highp sampler2DShadow smap; uniform vec3 soft;
+vec3 mapped(vec3 p) { vec4 q = lvp * vec4(p, 1); return q.xyz / q.w * .5 + .5; }
+float shadow(vec3 p, vec3 n) {
+  vec4 q = lvp * vec4(p, 1); if (keyL < 0 || q.w <= 0.) return 1.;
+  vec3 s = q.xyz / q.w * .5 + .5; if (any(lessThan(s.xy, vec2(0))) || any(greaterThan(s.xy, vec2(1)))) return 1.;
+  // The surface's own slope in the map, so that a wide blur does not shade it with itself.
+  vec3 t1 = normalize(cross(n, abs(n.y) < .9 ? vec3(0, 1, 0) : vec3(1, 0, 0))) * soft.z, a1 = mapped(p + t1) - s, b1 = mapped(p + cross(n, t1)) - s;
+  float dt = a1.x * b1.y - a1.y * b1.x; vec2 g = vec2(b1.y * a1.z - a1.y * b1.z, a1.x * b1.z - b1.x * a1.z) / (abs(dt) < 1e-12 ? 1e-12 : dt); g *= min(1., .5 / max(length(g), 1e-6));
+  float a = 6.2832 * fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584)))), t = 0.;
+  for (int i = 0; i < 16; i++) { float r = sqrt((float(i) + .5) / 16.), b = float(i) * 2.39996 + a;
+    vec2 d = r * soft.x * vec2(cos(b), sin(b));
+    t += texture(smap, vec3(s.xy + d, min(s.z + dot(d, g), 1.) - soft.y)); }
+  return t / 16.;
+}
+// Light i at p: the direction towards it and its irradiance on a surface facing it.
+vec3 lightAt(int i, vec3 p, out vec3 l) {
+  if (Lp[i].w == 0.) { l = -Ld[i].xyz; return Lc[i]; }
+  vec3 d = Lp[i].xyz - p; float r2 = max(dot(d, d), 1e-8); l = d / sqrt(r2);
+  float c = dot(-l, Ld[i].xyz), k = 1.;
+  if (Lp[i].w == 3.) k = 2. * max(c, 0.); // area light: Lambertian, the exported mean is over a hemisphere
+  else if (Lp[i].w == 2.) k = smoothstep(Ld[i].w, max(Ls[i].y, Ld[i].w + 1e-4), c);
+  return Lc[i] * k / r2;
+}`;
+const FRAG = `#version 300 es
+precision highp float; precision highp int;
+in vec3 P, N; in vec2 T; flat in vec2 F; out vec4 o;
+uniform vec3 eye, emi, sheen, ink; uniform vec4 base, mat; uniform sampler2D map, orm, glow; uniform float cut, ior, pulse, thick; uniform mat4 vp;
+uniform highp samplerCube env; uniform vec3 sh[9]; uniform sampler2D back; uniform vec2 res;
+${TONE}${LIGHT}
+vec3 diffuseSky(vec3 n) { return max(sh[0] + sh[1] * n.y + sh[2] * n.z + sh[3] * n.x + sh[4] * n.x * n.y + sh[5] * n.y * n.z
+  + sh[6] * (3. * n.z * n.z - 1.) + sh[7] * n.x * n.z + sh[8] * (n.x * n.x - n.y * n.y), 0.); }
+float ggx(float nh, float a) { a *= a; float d = nh * nh * (a - 1.) + 1.; return a / (3.14159 * d * d); }
+float vis(float nl, float nv, float a) { a *= a; return .5 / max(nl * sqrt(nv * nv * (1. - a) + a) + nv * sqrt(nl * nl * (1. - a) + a), 1e-5); }
+vec2 dfg(float r, float nv) { vec4 c = r * vec4(-1, -.0275, -.572, .022) + vec4(1, .0425, 1.04, -.04);
+  float a = min(c.x * c.x, exp2(-9.28 * nv)) * c.x + c.y; return vec2(-1.04, 1.04) * a + c.zw; }
+void main() {
+  vec4 C = base * texture(map, T); if (C.a < cut) discard; vec4 M = texture(orm, T);
+  vec3 v = normalize(eye - P), n = normalize(N), g = cross(dFdx(P), dFdy(P));
+  if (dot(n, g) < 0.) n = -n; // open and mirrored parts are lit from both sides
+  float nv = clamp(dot(n, v), 1e-3, 1.), metal = mat.x * M.b, rough = clamp(mat.y * M.g, .03, 1.), coat = mat.z, trans = mat.w * (1. - metal);
+  float f = (ior - 1.) / (ior + 1.); vec3 f0 = mix(vec3(f * f), C.rgb, metal), alb = C.rgb * (1. - metal);
+  float a = rough * rough, sun = shadow(P + n * thick * .004, n);
+  vec3 dif = diffuseSky(n), r = reflect(-v, n), spec, cc = vec3(0), sh2 = vec3(0);
+  vec2 e = dfg(rough, nv); vec3 ess = f0 * e.x + e.y;
+  spec = textureLod(env, r, rough * 5.).rgb * ess;
+  float cf = coat * (.04 + .96 * pow(1. - nv, 5.));
+  if (coat > 0.) cc = textureLod(env, r, .25).rgb * cf;
+  for (int i = 0; i < nL; i++) {
+    vec3 l, c = lightAt(i, P, l); float nl = dot(n, l); if (nl <= 0.) continue;
+    if (i == keyL) c *= sun;
+    c *= nl; dif += c / 3.14159;
+    vec3 h = normalize(l + v); float nh = max(dot(n, h), 0.), lh = max(dot(l, h), 0.), a2 = min(a + Ls[i].x, 1.), fc = pow(1. - lh, 5.);
+    spec += c * ggx(nh, a2) * vis(nl, nv, a2) * (f0 + (1. - f0) * fc);
+    if (coat > 0.) cc += c * ggx(nh, .0025 + Ls[i].x) * vis(nl, nv, .05) * coat * (.04 + .96 * fc);
+    sh2 += c * sheen * .25 * pow(1. - nh * nh, 1.5);
+  }
+  spec *= 1. + f0 * (1. / max(e.x + e.y, .05) - 1.); // light bounced more than once in rough metal
+  vec3 col = (dif * alb * (1. - trans) * (1. - ess) + spec + dif * sheen * pow(1. - nv, 2.) * .5 + sh2) * (1. - cf) + cc + emi * texture(glow, T).rgb;
+  o = vec4(show(col), cut > 0. ? 1. : C.a);
+  if (trans > 0.) {
+    vec3 t = refract(-v, n, 1. / ior); vec4 q = vp * vec4(P + t * thick, 1); vec2 uv = clamp(q.xy / q.w * .5 + .5, 0., 1.);
+    vec3 b = pow(textureLod(back, uv, rough * 6.).rgb, vec3(2.2)) * C.rgb * trans * (1. - ess) * (1. - cf);
+    o = vec4(pow(min(pow(o.rgb, vec3(2.2)) + b, 1.), vec3(1. / 2.2)), 1);
+  }
+  float hi = F.x * pulse * (.45 + .4 * pow(1. - nv, 2.)) + F.y * (.04 + .6 * pow(1. - nv, 3.));
+  o.rgb = mix(o.rgb, vec3(dot(o.rgb, vec3(.3, .6, .1)) > .62 ? 0. : 1.), clamp(hi, 0., .85)); if (hi > 0.) o.a = max(o.a, hi);
+}`;
+const LINES = `#version 300 es
+precision highp float; in vec3 P, N; flat in vec2 F; uniform vec3 ink; out vec4 o; void main() { o = vec4(ink, .55); }`;
+const NONE = `#version 300 es
+precision highp float; in vec2 T; uniform sampler2D map; uniform float alpha, cut; void main() { if (alpha * texture(map, T).a < (cut > 0. ? cut : .5)) discard; }`;
+const FLOORV = `#version 300 es
+precision highp float; uniform mat4 vp; uniform vec4 floorAt; out vec3 P;
+void main() { vec2 q = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2. - 1.; P = floorAt.xyz + vec3(q.x, 0, q.y) * floorAt.w; gl_Position = vp * vec4(P, 1); }`;
+const FLOORF = `#version 300 es
+precision highp float; in vec3 P; out vec4 o; uniform vec3 eye, ink, sky; uniform vec4 floorAt; uniform float cell;
+${LIGHT}
+float grid(vec2 p, float w) { vec2 d = fwidth(p), g = abs(fract(p - .5) - .5) / d; return (1. - min(min(g.x, g.y) / w, 1.)) * (1. - smoothstep(.25, .8, max(d.x, d.y))); }
+void main() {
+  vec3 all = sky, lit = sky;
+  for (int i = 0; i < nL; i++) { vec3 l, c = lightAt(i, P, l) * max(l.y, 0.); all += c; lit += i == keyL ? c * shadow(P, vec3(0, 1, 0)) : c; }
+  vec3 w = vec3(.3, .6, .1); float dark = eye.y > P.y ? .6 * (1. - pow(dot(lit, w) / max(dot(all, w), 1e-5), .6)) : 0.;
+  float fade = 1. - smoothstep(.25, 1., length(P.xz - floorAt.xz) / floorAt.w);
+  float g = max(grid(P.xz / cell, 1.) * .07, grid(P.xz / cell / 10., 1.2) * .2) * fade;
+  dark *= fade; float a = dark + g * (1. - dark); o = vec4(ink * g * (1. - dark) / max(a, 1e-4), a);
+}`;
+function program(v, f) {
+  const p = gl.createProgram();
+  for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) {
+    const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); gl.attachShader(p, x);
+    p.log = (p.log || '') + (gl.getShaderParameter(x, gl.COMPILE_STATUS) || gl.isContextLost() ? '' : gl.getShaderInfoLog(x));
+  }
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(p.log + gl.getProgramInfoLog(p));
+  p.u = {};
+  for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i < n; i++) {
+    const a = gl.getActiveUniform(p, i), name = a.name.replace('[0]', ''); p.u[name] = [gl.getUniformLocation(p, a.name), a.type];
+  }
+  return p;
+}
+const UNI = {0x8B5C: (l, v) => gl.uniformMatrix4fv(l, false, v), 0x8B52: (l, v) => gl.uniform4fv(l, v), 0x8B51: (l, v) => gl.uniform3fv(l, v),
+  0x8B50: (l, v) => gl.uniform2fv(l, v), 0x1406: (l, v) => gl.uniform1f(l, v)};
+function set(p, vals) {
+  for (const k in vals) { const u = p.u[k]; if (u) (UNI[u[1]] || ((l, v) => gl.uniform1i(l, v)))(u[0], vals[k]); }
+}
+let prog, smap, sfbo, envTex, backTex, backSize = '', white, plain;
+const SM = 2048;
+function setup() {
+  prog = {main: program(VERT, FRAG), line: program(VERT, LINES), depth: program(VERT, NONE), floor: program(FLOORV, FLOORF)};
+  gl.vertexAttribI4ui(6, 0, 0, 0, 0); // unskinned parts leave this input unset
+  smap = gl.createTexture(); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, smap);
+  gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, SM, SM);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE);
+  for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]])
+    gl.texParameteri(gl.TEXTURE_2D, k, v);
+  sfbo = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, sfbo);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, smap, 0);
+  gl.drawBuffers([gl.NONE]); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  envTex = gl.createTexture(); backTex = gl.createTexture(); backSize = '';
+  white = gl.createTexture(); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, white);
+  gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32F, 1, 1);
+  plain = gl.createTexture(); gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, plain); // where a part has no picture
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4).fill(255));
+}
+
+// ---- reading a GLB
+const COMP = {5120: Int8Array, 5121: Uint8Array, 5122: Int16Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array};
+const NUM = {SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16};
+function readGLB(buf) {
+  const d = new DataView(buf);
+  if (d.getUint32(0, true) !== 0x46546C67) throw new Error('not a GLB file');
+  const n = d.getUint32(12, true), g = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, n))), at = 28 + n;
+  const cache = [];
+  g.read = i => {
+    if (cache[i]) return cache[i];
+    const a = g.accessors[i], T = COMP[a.componentType], k = NUM[a.type], v = g.bufferViews[a.bufferView] || {};
+    const off = at + (v.byteOffset || 0) + (a.byteOffset || 0), size = T.BYTES_PER_ELEMENT;
+    let out;
+    if (a.bufferView === undefined) out = new T(a.count * k);
+    else if (v.byteStride && v.byteStride !== size * k) {
+      out = new T(a.count * k);
+      const step = v.byteStride, width = size * k;
+      if (Number.isInteger(step) && step > 0 && Number.isInteger(off) && off >= 0 &&
+          Number.isInteger(a.count) && off + (a.count - 1) * step + width <= buf.byteLength) {
+        // Copy interleaved attributes as bytes, including unaligned floats and their exact bit patterns.
+        const src = new Uint8Array(buf), dst = new Uint8Array(out.buffer);
+        for (let j = 0, p = off; j < dst.length; j += width, p += step)
+          for (let c = 0; c < width; c++) dst[j + c] = src[p + c];
+      } else for (let j = 0; j < a.count; j++) out.set(new T(buf.slice(off + j * step, off + j * step + width)), j * k);
+    } else out = off % size ? new T(buf.slice(off, off + a.count * k * size)) : new T(buf, off, a.count * k);
+    if (a.normalized && T !== Float32Array) {
+      const m = 2 ** (8 * size - (T === Int8Array || T === Int16Array ? 1 : 0)) - 1, floats = new Float32Array(out.length);
+      for (let j = 0; j < out.length; j++) floats[j] = Math.max(out[j] / m, -1);
+      out = floats;
+    }
+    return cache[i] = out;
+  };
+  g.picture = i => { const v = g.bufferViews[g.images[i].bufferView]; return new Blob([new Uint8Array(buf, at + (v.byteOffset || 0), v.byteLength)], {type: g.images[i].mimeType}); };
+  return g;
+}
+function hash(h, a) {
+  const b = a.byteLength & 3 || a.byteOffset & 3 ? new Uint8Array(a.buffer, a.byteOffset, a.byteLength) : new Uint32Array(a.buffer, a.byteOffset, a.byteLength >> 2);
+  for (let i = 0; i < b.length; i++) h = Math.imul(h ^ b[i], 16777619);
+  return h;
+}
+function material(m = {}) {
+  const p = m.pbrMetallicRoughness || {}, e = m.extensions || {}, x = (n, k, d) => (e['KHR_materials_' + n] || {})[k] ?? d;
+  const base = p.baseColorFactor || [1, 1, 1, 1], trans = x('transmission', 'transmissionFactor', 0), power = x('emissive_strength', 'emissiveStrength', 1);
+  const map = t => t && !t.texCoord ? t.index : undefined;
+  return {name: m.name || '', glass: trans > 0, blend: m.alphaMode === 'BLEND', maps: [map(p.baseColorTexture), map(p.metallicRoughnessTexture), map(m.emissiveTexture)], u: {
+    cut: m.alphaMode === 'MASK' ? m.alphaCutoff ?? .5 : 0, alpha: m.alphaMode ? base[3] : 1,
+    base: m.alphaMode ? base : [...base.slice(0, 3), 1], mat: [p.metallicFactor ?? 1, p.roughnessFactor ?? 1, x('clearcoat', 'clearcoatFactor', 0), trans],
+    emi: mulv(m.emissiveFactor || [0, 0, 0], power * ((m.extras || {}).bob_shader ? .08 : 1)), sheen: x('sheen', 'sheenColorFactor', [0, 0, 0]), ior: x('ior', 'ior', 1.5)}};
+}
+// The scene: nodes with world matrices, and batches of instances that share a mesh.
+function build(buf, hints) {
+  const g = readGLB(buf), prims = Object.create(null), s = {g, nodes: [], batches: [], lights: [], parts: [], hints, clips: [], bytes: buf.byteLength};
+  const prim = (mi, pi) => prims[mi + '_' + pi] ||= (() => {
+    const p = g.meshes[mi].primitives[pi], pos = g.read(p.attributes.POSITION);
+    let idx = p.indices === undefined ? Uint32Array.from({length: pos.length / 3}, (_, i) => i) : g.read(p.indices);
+    if (idx instanceof Uint8Array) idx = Uint16Array.from(idx);
+    let nor = p.attributes.NORMAL === undefined ? null : g.read(p.attributes.NORMAL);
+    if (!nor) { nor = new Float32Array(pos.length); for (let i = 0; i < idx.length; i += 3) { const [a, b, c] = [0, 1, 2].map(k => at3(pos, idx[i + k])), n = cross(sub(b, a), sub(c, a)); for (let k = 0; k < 3; k++) for (let j = 0; j < 3; j++) nor[idx[i + k] * 3 + j] += n[j]; } }
+    const lo = [1 / 0, 1 / 0, 1 / 0], hi = [-1 / 0, -1 / 0, -1 / 0];
+    for (let i = 0; i < pos.length; i++) { const k = i % 3; if (pos[i] < lo[k]) lo[k] = pos[i]; if (pos[i] > hi[k]) hi[k] = pos[i]; }
+    const j = p.attributes.JOINTS_0, w = p.attributes.WEIGHTS_0, t = p.attributes.TEXCOORD_0, md = (g.materials || [])[p.material];
+    return {pos, nor, idx, lo, hi, uv: t === undefined ? null : g.read(t), mat: material(md), joints: j === undefined ? null : g.read(j), weights: w === undefined ? null : Float32Array.from(g.read(w)),
+      key: hash(hash(hash(5381, pos), idx), nor) + JSON.stringify(md || 0)};
+  })();
+  for (const [i, n] of (g.nodes || []).entries())
+    s.nodes.push({i, name: n.name || 'node ' + i, kids: n.children || [], up: -1, m: n.matrix || null, t: n.translation || [0, 0, 0], r: n.rotation || [0, 0, 0, 1],
+      s: n.scale || [1, 1, 1], world: ID, skin: n.skin, mesh: n.mesh, show: true, light: ((n.extensions || {}).KHR_lights_punctual || {}).light, camera: n.camera});
+  for (const n of s.nodes) for (const k of n.kids) s.nodes[k].up = n.i;
+  s.order = []; const walk = n => { s.order.push(n); n.kids.forEach(k => walk(s.nodes[k])); };
+  s.nodes.filter(n => n.up < 0).forEach(walk);
+  const by = new Map();
+  for (const n of s.order) {
+    n.path = (n.up < 0 ? '' : s.nodes[n.up].path + '/') + n.name;
+    if (n.mesh === undefined) continue;
+    s.parts.push(n); n.prims = g.meshes[n.mesh].primitives.map((_, k) => prim(n.mesh, k)); n.tris = n.prims.reduce((a, p) => a + p.idx.length / 3, 0);
+    const x = ((g.nodes[n.i].extensions || {}).EXT_mesh_gpu_instancing || {}).attributes;
+    if (x) {
+      const [T, R, S] = ['TRANSLATION', 'ROTATION', 'SCALE'].map(k => x[k] === undefined ? null : g.read(x[k]));
+      n.copies = []; const c = (T || S).length / 3 || R.length / 4;
+      for (let k = 0; k < c; k++) n.copies.push(trs(T ? at3(T, k) : [0, 0, 0], R ? R.slice(k * 4, k * 4 + 4) : [0, 0, 0, 1], S ? at3(S, k) : [1, 1, 1]));
+      n.tris *= c;
+    }
+    n.prims.forEach((p, k) => {
+      if (n.skin !== undefined && p.joints) { s.batches.push({p, items: [n], skin: g.skins[n.skin], inv: g.skins[n.skin].inverseBindMatrices === undefined ? null : g.read(g.skins[n.skin].inverseBindMatrices)}); return; }
+      const id = n.mesh + '_' + k; let b = by.get(id);
+      if (!b) { by.set(id, b = {p, items: []}); s.batches.push(b); }
+      b.items.push(n);
+    });
+  }
+  for (const a of g.animations || []) {
+    const c = {name: a.name || 'Animation ' + (s.clips.length + 1), end: 0, ch: a.channels.filter(c => c.target.node !== undefined && c.target.path !== 'weights').map(c => {
+      const q = a.samplers[c.sampler]; return {n: s.nodes[c.target.node], path: c.target.path, t: g.read(q.input), v: g.read(q.output), kind: q.interpolation || 'LINEAR'};
+    })};
+    for (const x of c.ch) { c.end = Math.max(c.end, x.t[x.t.length - 1]); if (x.n.m) decompose(x.n); }
+    if (c.ch.length) s.clips.push(c);
+  }
+  s.rest = s.nodes.map(n => [n.t, n.r, n.s]);
+  pose(s); if (s.clips.length) animate(s, 0, 0);
+  bounds(s); lights(s, hints);
+  return s;
+}
+const at3 = (a, i) => [a[i * 3], a[i * 3 + 1], a[i * 3 + 2]];
+function decompose(n) {
+  const m = n.m, s = [0, 4, 8].map(k => len([m[k], m[k + 1], m[k + 2]])); if (dot(cross([m[0], m[1], m[2]], [m[4], m[5], m[6]]), [m[8], m[9], m[10]]) < 0) s[0] = -s[0];
+  const a = (r, c) => m[c * 4 + r] / s[c], w = Math.sqrt(Math.max(0, 1 + a(0, 0) + a(1, 1) + a(2, 2))) / 2, q = k => Math.sqrt(Math.max(0, 1 + 2 * a(k, k) - a(0, 0) - a(1, 1) - a(2, 2))) / 2;
+  n.t = [m[12], m[13], m[14]]; n.s = s; n.m = null;
+  n.r = [Math.abs(q(0)) * (a(2, 1) < a(1, 2) ? -1 : 1), Math.abs(q(1)) * (a(0, 2) < a(2, 0) ? -1 : 1), Math.abs(q(2)) * (a(1, 0) < a(0, 1) ? -1 : 1), w];
+  if (w < 1e-4) { const k = [0, 1, 2].reduce((b, i) => q(i) > q(b) ? i : b, 0), l = q(k) * 4; n.r = [0, 1, 2].map(i => i === k ? q(k) : (a(i, k) + a(k, i)) / l).concat(0); }
+}
+function pose(s) { for (const n of s.order) { const l = n.m || trs(n.t, n.r, n.s); n.world = n.up < 0 ? l : mul(s.nodes[n.up].world, l); } }
+function animate(s, clip, time) {
+  s.nodes.forEach((n, i) => { [n.t, n.r, n.s] = s.rest[i]; });
+  for (const c of s.clips[clip].ch) {
+    const k = c.path === 'rotation' ? 4 : 3, T = c.t, cubic = c.kind === 'CUBICSPLINE', w = cubic ? 3 * k : k, get = (i, o = 0) => Array.from(c.v.subarray(i * w + o, i * w + o + k));
+    let i = 0, j = T.length - 1; while (i < j) { const m = (i + j + 1) >> 1; if (T[m] <= time) i = m; else j = m - 1; }
+    const mid = cubic ? k : 0; let v = get(i, mid);
+    if (time > T[i] && i + 1 < T.length && c.kind !== 'STEP') {
+      const h = T[i + 1] - T[i], u = (time - T[i]) / h; let b = get(i + 1, mid);
+      if (cubic) {
+        const m0 = get(i, 2 * k), m1 = get(i + 1, 0), u2 = u * u, u3 = u2 * u;
+        v = v.map((x, q) => (2 * u3 - 3 * u2 + 1) * x + h * (u3 - 2 * u2 + u) * m0[q] + (3 * u2 - 2 * u3) * b[q] + h * (u3 - u2) * m1[q]);
+      } else if (k === 4) {
+        let d = v.reduce((x, y, q) => x + y * b[q], 0); if (d < 0) { b = b.map(x => -x); d = -d; }
+        const a = Math.acos(Math.min(d, 1)), z = Math.sin(a), p = z < 1e-4 ? 1 - u : Math.sin((1 - u) * a) / z, r = z < 1e-4 ? u : Math.sin(u * a) / z;
+        v = v.map((x, q) => x * p + b[q] * r);
+      } else v = v.map((x, q) => x + (b[q] - x) * u);
+    }
+    if (k === 4) { const l = Math.hypot(...v) || 1; v = v.map(x => x / l); }
+    c.n[{rotation: 'r', translation: 't', scale: 's'}[c.path]] = v;
+  }
+  pose(s);
+}
+const jointMats = (s, b) => b.skin.joints.map((j, i) => mul(s.nodes[j].world, b.inv ? Array.from(b.inv.subarray(i * 16, i * 16 + 16)) : ID));
+function skinned(s, b) { // the posed vertices of a skinned mesh, for picking and size
+  const M = jointMats(s, b), {pos, joints, weights} = b.p, out = new Float32Array(pos.length);
+  for (let i = 0; i < pos.length / 3; i++) for (let k = 0; k < 4; k++) {
+    const w = weights[i * 4 + k]; if (w) { const q = point(M[joints[i * 4 + k]], at3(pos, i)); for (let c = 0; c < 3; c++) out[i * 3 + c] += q[c] * w; }
+  }
+  return out;
+}
+function bounds(s) {
+  s.lo = [1 / 0, 1 / 0, 1 / 0]; s.hi = [-1 / 0, -1 / 0, -1 / 0];
+  for (const b of s.batches) for (const n of b.items) {
+    n.lo ||= [1 / 0, 1 / 0, 1 / 0]; n.hi ||= [-1 / 0, -1 / 0, -1 / 0];
+    const grow = p => { for (let k = 0; k < 3; k++) { n.lo[k] = Math.min(n.lo[k], p[k]); n.hi[k] = Math.max(n.hi[k], p[k]); } };
+    if (b.skin) { const q = skinned(s, b); for (let i = 0; i < q.length / 3; i++) grow(at3(q, i)); }
+    else for (const c of n.copies || [ID]) {
+      const w = mul(n.world, c), tilted = [1, 2, 4, 6, 8, 9].some(k => Math.abs(w[k]) > 1e-6) && b.p.pos.length * b.items.length < 6e5;
+      if (tilted) for (let i = 0; i < b.p.pos.length / 3; i++) grow(point(w, at3(b.p.pos, i)));
+      else for (let k = 0; k < 8; k++) grow(point(w, [0, 1, 2].map(a => (k >> a & 1 ? b.p.hi : b.p.lo)[a])));
+    }
+    for (let k = 0; k < 3; k++) { s.lo[k] = Math.min(s.lo[k], n.lo[k]); s.hi[k] = Math.max(s.hi[k], n.hi[k]); }
+  }
+  if (s.lo[0] > s.hi[0]) { s.lo = [-1, 0, -1]; s.hi = [1, 1, 1]; s.empty = true; }
+  s.mid = mulv(add(s.lo, s.hi), .5); s.rad = Math.max(len(sub(s.hi, s.lo)) / 2, 1e-6);
+}
+
+// ---- light: the lights in the GLB, and Bob's own sky as an environment map
+const lum = c => .2126 * c[0] + .7152 * c[1] + .0722 * c[2];
+const mix3 = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t);
+function lights(s, h) {
+  const w = {top: [.35, .5, .85], horizon: [.85, .88, .95], bottom: [.25, .23, .22], strength: 1, ...h.world}, R = s.rad;
+  if (h.world && h.world.color) w.top = w.horizon = w.bottom = h.world.color;
+  // Physical sky: Bob's sky(), with z up written as y.
+  const air = (y, k) => { const z = Math.max(y, 0) * 800, m = Math.sqrt(z * z + 1601) - z; return [.046, .108, .265].map((r, i) => Math.exp(-m * ((r + .023 * w.physical) * k + [.03, .035, .002][i]))); };
+  const sunNode = s.nodes.find(n => n.light !== undefined && s.g.extensions.KHR_lights_punctual.lights[n.light].type === 'directional');
+  const sunDir = sunNode ? norm(vector(sunNode.world, [0, 0, 1])) : norm([.4, .75, .5]);
+  const fall = (a, b, x) => { const t = Math.min(Math.max((x - a) / (b - a), 0), 1); return t * t * (3 - 2 * t); };
+  s.lights = s.nodes.filter(n => n.light !== undefined).map(n => {
+    const l = s.g.extensions.KHR_lights_punctual.lights[n.light], p = l.spot || {}, area = (l.name || '').startsWith('area'), m = n.world;
+    let c = mulv(l.color || [1, 1, 1], l.intensity ?? 1);
+    if (w.physical && n === sunNode) c = air(sunDir[1], 1).map((x, i) => x * c[i] * fall(-.03, .01, sunDir[1]));
+    return {type: l.type === 'directional' ? 0 : l.type === 'point' ? 1 : area ? 3 : 2, pos: [m[12], m[13], m[14]], dir: norm(vector(m, [0, 0, -1])), c, size: area ? .02 : .004,
+      out: Math.cos(p.outerConeAngle ?? Math.PI / 4), in: Math.cos(p.innerConeAngle ?? 0)};
+  });
+  const own = s.lights.length > 0;
+  if (!h.world && (h.studio || !s.lights.some(l => !l.type))) { // no sun: Bob's grey studio, brighter with lamps of the script's own
+    w.top = own ? [.25, .25, .25] : [.03, .03, .03];
+    w.horizon = w.bottom = mulv([.43, .43, .44], own ? 1.4 : 1);
+  }
+  if ((!own && !h.world) || h.studio) { // Bob's studio rig, which lights a scene that has no lights
+    for (const [d, p, c] of [[[-2.2, 2.8, 2.6], 110, [1, .97, .92]], [[3, 1.2, 1.6], 5, [.88, .93, 1]], [[.6, 2.4, -3], 40, [1, 1, 1]]])
+      s.lights.push({type: 3, pos: add(s.mid, d, R), dir: norm(mulv(d, -1)), c: mulv(c, p * R * R / (2 * Math.PI)), size: .06, out: 0, in: 1});
+  }
+  const flux = l => { // irradiance at the middle of the scene, and on level ground there
+    if (!l.type) return [lum(l.c), Math.max(-l.dir[1], 0)];
+    const d = sub(l.pos, s.mid), r2 = Math.max(dot(d, d), R * R * .05), c = dot(mulv(d, -1 / Math.sqrt(r2)), l.dir);
+    return [lum(l.c) / r2 * (l.type === 3 ? 2 * Math.max(c, 0) : l.type === 2 && c < l.out ? .02 : 1), Math.max(d[1], 0) / Math.sqrt(r2)];
+  };
+  s.lights.forEach(l => { [l.e, l.up] = flux(l); }); s.lights.sort((a, b) => b.e - a.e); s.lights.length = Math.min(s.lights.length, 12);
+  const sky = (x, y, z) => {
+    if (w.physical) {
+      const q = dot([x, y, z], sunDir), mie = .021 * w.physical, hg = 1.5776 - 1.52 * q, pm = mie * .0337 / (hg * Math.sqrt(hg)), ray = [.046, .108, .265];
+      const tv = air(y, 1), k = 1 - Math.max(y, 0), t1 = air(sunDir[1], k ** 4), t2 = air(sunDir[1], .15), f = 4 * (w.sun_strength ?? 3) * w.strength * fall(-.12, 0, sunDir[1]);
+      return ray.map((r, i) => (r * .0597 * (1 + q * q) + pm) / (r + mie * 1.1) * (1 - tv[i]) * (t1[i] + .2 * t2[i]) * f);
+    }
+    return mulv(y >= 0 ? mix3(w.horizon, w.top, y ** .6) : mix3(w.horizon, w.bottom, (-y) ** .4), w.strength);
+  };
+  // Radiance over a small cube map; below the horizon Bob's ground, lit by the sky and the lights.
+  const N = 32, faces = [], dirs = [], area = new Float32Array(N * N);
+  const D = [(a, b) => [1, -b, -a], (a, b) => [-1, -b, a], (a, b) => [a, 1, b], (a, b) => [a, -1, -b], (a, b) => [a, -b, 1], (a, b) => [-a, -b, -1]];
+  for (let f = 0; f < 6; f++) { faces.push(new Float32Array(N * N * 4)); dirs.push([]); for (let i = 0; i < N * N; i++) { const v = D[f]((i % N + .5) * 2 / N - 1, ((i / N | 0) + .5) * 2 / N - 1), l = len(v); area[i] = 4 / (N * N) / (l * l * l); dirs[f].push(mulv(v, 1 / l)); } }
+  let up = [0, 0, 0];
+  const each = fn => { for (let f = 0; f < 6; f++) for (let i = 0; i < N * N; i++) fn(faces[f], i * 4, dirs[f][i], area[i]); };
+  each((a, i, d, o) => { if (d[1] > 0) { const c = sky(...d); a.set(c, i); up = add(up, c, d[1] * o); } });
+  const floor = h.ground || [.6, .6, .62], sunlit = s.lights.reduce((a, l) => add(a, l.c, l.e / (lum(l.c) || 1) * l.up), [0, 0, 0]);
+  s.up = mulv(up, 1);
+  each((a, i, d) => { if (d[1] <= 0) { const near = Math.min(-d[1] * 2, 1); a.set(h.floor === false ? sky(...d) : floor.map((c, k) => c / Math.PI * (up[k] + sunlit[k] * near) * (1 - .15 * near)), i); } });
+  const sh = Array.from({length: 9}, () => [0, 0, 0]), K = [.282095, .488603, .488603, .488603, 1.092548, 1.092548, .315392, 1.092548, .546274], A = [1, 2 / 3, 2 / 3, 2 / 3, .25, .25, .25, .25, .25];
+  const Y = d => [1, d[1], d[2], d[0], d[0] * d[1], d[1] * d[2], 3 * d[2] * d[2] - 1, d[0] * d[2], d[0] * d[0] - d[1] * d[1]];
+  each((a, i, d, o) => { Y(d).forEach((y, k) => { for (let c = 0; c < 3; c++) sh[k][c] += a[i + c] * y * K[k] * K[k] * A[k] * o; }); });
+  // Indoors little sky gets in: a few rays from the script's camera, when it stands inside the scene, say how much.
+  const eye = (s.nodes.find(n => n.camera !== undefined) || {}).world, at = eye && eye.slice(12, 15);
+  if (at && !h.world?.color && at.every((x, i) => x > s.lo[i] && x < s.hi[i]) && s.parts.reduce((a, n) => a + n.tris, 0) < 4e5) {
+    let open = 0; for (let i = 0; i < 40; i++) { const y = 1 - (i + .5) / 40, r = Math.sqrt(1 - y * y), a = i * 2.39996; if (!cast(s, at, [r * Math.cos(a), y, r * Math.sin(a)], true)) open += 1 / 40; }
+    const k = .04 + .96 * open; sh.forEach((c, i) => { sh[i] = mulv(c, k); }); faces.forEach(f => f.forEach((x, i) => { f[i] = x * k; })); s.up = mulv(s.up, k);
+  }
+  s.sh = sh.flat(); s.env = faces;
+  // The brightest light casts the shadow.
+  const l = s.lights[0]; s.key = l && l.e > 0 ? 0 : -1;
+  if (s.key === 0) {
+    const R = s.rad * (s.clips.length ? 1.4 : 1); // room for what moves
+    const far = l.type ? Math.max(len(sub(l.pos, s.mid)), R * .3) : R * 40, d = l.type ? norm(sub(s.mid, l.pos)) : l.dir, eye = l.type ? l.pos : add(s.mid, d, -far);
+    const t = far > R * 1.15 ? Math.tan(Math.asin(R / far)) * 1.02 : 2.2, [r, u] = basis(d);
+    s.lvp = mul(perspective(t, t, Math.max(far - R * 1.05, R * .03), far + R * 1.05), lookFrom(eye, r, u, d));
+    s.soft = [l.type === 3 ? .0085 / t : l.type ? .001 / t : .003, .00004, R * .002];
+  } else { s.lvp = ID; s.soft = [0, 0, 1]; }
+}
+
+// ---- GPU side of a scene
+function vbo(data, target = gl.ARRAY_BUFFER, use = gl.STATIC_DRAW) { const b = gl.createBuffer(); gl.bindBuffer(target, b); gl.bufferData(target, data, use); return b; }
+function upload(s) {
+  s.bufs = []; s.vaos = []; s.texs = []; s.maps = {}; const keep = b => (s.bufs.push(b), b), done = new Map();
+  for (const b of s.batches) {
+    const p = b.p; if (!done.has(p)) done.set(p, [keep(vbo(p.pos)), keep(vbo(p.nor)), p.uv && keep(vbo(p.uv))]);
+    const [bp, bn, bt] = done.get(p); b.maps = p.uv ? p.mat.maps.map((t, k) => picture(s, t, k !== 1)) : []; b.inst = keep(gl.createBuffer());
+    const vao = index => {
+      const v = gl.createVertexArray(); s.vaos.push(v); gl.bindVertexArray(v);
+      for (const [i, q] of [[0, bp], [1, bn]]) { gl.bindBuffer(gl.ARRAY_BUFFER, q); gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 3, gl.FLOAT, false, 0, 0); }
+      if (bt) { gl.bindBuffer(gl.ARRAY_BUFFER, bt); gl.enableVertexAttribArray(8); gl.vertexAttribPointer(8, 2, p.uv instanceof Float32Array ? gl.FLOAT : p.uv instanceof Uint8Array ? gl.UNSIGNED_BYTE : gl.UNSIGNED_SHORT, true, 0, 0); }
+      gl.bindBuffer(gl.ARRAY_BUFFER, b.inst);
+      for (let i = 0; i < 4; i++) { gl.enableVertexAttribArray(2 + i); gl.vertexAttribPointer(2 + i, i < 3 ? 4 : 2, gl.FLOAT, false, 56, i * 16); gl.vertexAttribDivisor(2 + i, 1); }
+      if (b.skin) {
+        b.bj ||= keep(vbo(p.joints)); b.bw ||= keep(vbo(p.weights));
+        gl.bindBuffer(gl.ARRAY_BUFFER, b.bj); gl.enableVertexAttribArray(6); gl.vertexAttribIPointer(6, 4, p.joints instanceof Uint8Array ? gl.UNSIGNED_BYTE : gl.UNSIGNED_SHORT, 0, 0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, b.bw); gl.enableVertexAttribArray(7); gl.vertexAttribPointer(7, 4, gl.FLOAT, false, 0, 0);
+      }
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, index); gl.bindVertexArray(null); return v;
+    };
+    b.vao = vao; gl.bindVertexArray(null);
+    b.tri = vao(keep(vbo(p.idx, gl.ELEMENT_ARRAY_BUFFER))); b.type = p.idx instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT;
+    if (b.skin) { b.tex = gl.createTexture(); s.texs.push(b.tex); }
+    b.center = mulv(add(p.lo, p.hi), .5);
+  }
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_CUBE_MAP, envTex);
+  let faces = s.env;
+  for (let n = 32, lv = 0; ; n >>= 1, lv++) {
+    faces.forEach((f, i) => gl.texImage2D(gl.TEXTURE_CUBE_MAP_POSITIVE_X + i, lv, gl.RGBA16F, n, n, 0, gl.RGBA, gl.FLOAT, f)); if (n === 1) break;
+    faces = faces.map(f => { const h = n >> 1, o = new Float32Array(h * h * 4); for (let i = 0; i < h * h; i++) { const q = ((i / h | 0) * n + i % h) * 8; for (let c = 0; c < 4; c++) o[i * 4 + c] = (f[q + c] + f[q + c + 4] + f[q + c + n * 4] + f[q + c + n * 4 + 4]) / 4; } return o; });
+  }
+  gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  s.dirty = true;
+}
+// The texture i of the file, white until its picture is there.
+function picture(s, i, colour) {
+  if (i === undefined) return plain;
+  const id = i + '_' + colour; if (s.maps[id]) return s.maps[id];
+  const t = s.maps[id] = gl.createTexture(), {source, sampler} = s.g.textures[i], q = (s.g.samplers || [])[sampler] || {}; s.texs.push(t);
+  const fill = im => {
+    gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, t); const f = colour ? gl.SRGB8_ALPHA8 : gl.RGBA8;
+    if (!im) { gl.texImage2D(gl.TEXTURE_2D, 0, f, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4).fill(255)); return; }
+    gl.texImage2D(gl.TEXTURE_2D, 0, f, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.generateMipmap(gl.TEXTURE_2D);
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_WRAP_S, q.wrapS || gl.REPEAT], [gl.TEXTURE_WRAP_T, q.wrapT || gl.REPEAT]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+  };
+  fill(null);
+  createImageBitmap(s.g.picture(source), {premultiplyAlpha: 'none', colorSpaceConversion: 'none'}).then(im => { if (s.texs.includes(t)) { fill(im); s.dirty = true; draw(); } }, () => {});
+  return t;
+}
+function free(s) { s.bufs.forEach(b => gl.deleteBuffer(b)); s.vaos.forEach(b => gl.deleteVertexArray(b)); s.texs.forEach(b => gl.deleteTexture(b)); s.texs = []; }
+function instances(s) { // after anything moved, was hidden, picked or changed
+  for (const b of s.batches) {
+    const d = []; b.n = 0;
+    for (const n of b.items) if (n.show) for (const c of n.copies || [null]) {
+      const m = c ? mul(n.world, c) : n.world;
+      d.push(m[0], m[4], m[8], m[12], m[1], m[5], m[9], m[13], m[2], m[6], m[10], m[14], n.fresh ? 1 : 0, n === picked ? 1 : 0); b.n++;
+    }
+    gl.bindBuffer(gl.ARRAY_BUFFER, b.inst); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(d), gl.DYNAMIC_DRAW);
+    if (b.skin) {
+      const m = jointMats(s, b).flat(), h = Math.ceil(m.length / 4096), a = new Float32Array(4096 * h); a.set(m);
+      gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, b.tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, 1024, h, 0, gl.RGBA, gl.FLOAT, a);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    }
+  }
+}
+function drawBatch(p, b, lines) {
+  if (!b.n) return;
+  gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, b.tex || white); set(p, {skin: b.skin ? 1 : 0, map: 4, orm: 5, glow: 6});
+  for (let i = 0; i < 3; i++) { gl.activeTexture(gl.TEXTURE4 + i); gl.bindTexture(gl.TEXTURE_2D, b.maps[i] || plain); }
+  if (lines && !b.edges) {
+    const i = b.p.idx, seen = new Set(), e = [], nv = b.p.pos.length / 3;
+    for (let k = 0; k < i.length; k++) { const a = i[k], c = i[k % 3 === 2 ? k - 2 : k + 1], q = Math.min(a, c) * nv + Math.max(a, c); if (i.length > 9e5 || !seen.has(q)) { if (i.length <= 9e5) seen.add(q); e.push(a, c); } }
+    const x = vbo(new Uint32Array(e), gl.ELEMENT_ARRAY_BUFFER); scene.bufs.push(x); b.edges = b.vao(x); b.nedges = e.length;
+  }
+  gl.bindVertexArray(lines ? b.edges : b.tri);
+  gl.drawElementsInstanced(lines ? gl.LINES : gl.TRIANGLES, lines ? b.nedges : b.p.idx.length, lines ? gl.UNSIGNED_INT : b.type, 0, b.n);
+}
+
+// ---- camera: goal is where the view is going, cam where it is
+let scene = null, picked = null, wire = false, moved = false, need = true, pulseAt = -1e9, clip = 0, playing = false, clock = 0, last = 0;
+let goal = {yaw: .6, pitch: .5, dist: 5, at: [0, 0, 0], tan: .36, aspect: 0}, cam = {...goal};
+const dirOf = c => [Math.cos(c.pitch) * Math.sin(c.yaw), Math.sin(c.pitch), Math.cos(c.pitch) * Math.cos(c.yaw)];
+const eyeOf = c => add(c.at, dirOf(c), c.dist);
+// A narrow window keeps the width of the script's picture in view.
+const halfTan = (c, asp) => c.tan * Math.max(1, (c.aspect || 1) / asp);
+const draw = () => { if (!need) { need = true; requestAnimationFrame(frame); } };
+const aspect = () => (canvas.clientWidth || 1) / (canvas.clientHeight || 1);
+// Fly keeps the eye still when turning. Keep the same target and distance representation
+// as orbit so picking, path tracing and switching back all see the same view.
+let flying = false, flightTime = 0;
+const held = new Set();
+function fly(on) {
+  if (on === flying) return;
+  flying = on; held.clear(); press('fly', on); $('flyHelp').hidden = !on;
+  if (on) { goal = {...cam}; moved = true; }
+  else snap();
+  draw();
+}
+function turn(yaw, pitch) {
+  const eye = flying && eyeOf(goal);
+  goal.yaw += yaw; goal.pitch = Math.max(-1.55, Math.min(1.55, goal.pitch + pitch));
+  if (flying) goal.at = add(eye, dirOf(goal), -goal.dist);
+}
+function zoom(logScale) {
+  if (flying) goal.at = add(goal.at, dirOf(goal), goal.dist * .45 * Math.max(-.5, Math.min(.5, logScale)));
+  else goal.dist = Math.max(scene.rad * 1e-3, Math.min(scene.rad * 60, goal.dist * Math.exp(logScale)));
+}
+function travel() {
+  const now = performance.now(), dt = Math.min(.1, (now - flightTime) / 1000); flightTime = now;
+  const x = held.has('d') - held.has('a'), y = held.has('e') - held.has('q'), z = held.has('w') - held.has('s');
+  if (!x && !y && !z) return;
+  const r = [Math.cos(goal.yaw), 0, -Math.sin(goal.yaw)], f = mulv(dirOf(goal), -1);
+  const step = goal.dist * dt * (held.has('shift') ? .75 : .25) / Math.hypot(x, y, z);
+  goal.at = add(add(add(goal.at, r, step * x), cross(r, f), step * y), f, step * z);
+  draw();
+}
+function fit(lo, hi) {
+  fly(false);
+  const t = halfTan(goal, aspect()), r = Math.max(len(sub(hi, lo)) / 2, scene.rad * .01), a = Math.atan(t * Math.min(1, aspect()));
+  goal.at = mulv(add(lo, hi), .5); goal.dist = r / Math.sin(a) * 1.1; draw();
+}
+function scriptCamera() {
+  fly(false);
+  const n = scene.nodes.find(n => n.camera !== undefined); moved = false;
+  if (!n) { Object.assign(goal, {yaw: Math.atan2(1, 1.35), pitch: Math.asin(.95 / Math.hypot(1, 1.35, .95)), tan: Math.tan(20 * Math.PI / 180), aspect: 4 / 3}); return fit(scene.lo, scene.hi); }
+  const m = n.world, pos = [m[12], m[13], m[14]], f = norm(vector(m, [0, 0, -1])), p = scene.g.cameras[n.camera].perspective;
+  const d = Math.max(dot(sub(scene.mid, pos), f), len(sub(scene.mid, pos)) * .15, scene.rad * .02);
+  Object.assign(goal, {yaw: Math.atan2(-f[0], -f[2]), pitch: Math.asin(Math.max(-1, Math.min(1, -f[1]))), dist: d, at: add(pos, f, d), tan: Math.tan(p.yfov / 2), aspect: p.aspectRatio || 1}); draw();
+}
+const css = n => { const c = getComputedStyle(document.documentElement).getPropertyValue(n).trim(); return [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255); };
+const snap = () => { cam = {...goal, at: [...goal.at]}; };
+function frame(now) {
+  need = false; if (!gl || gl.isContextLost()) return;
+  const dt = Math.min((now - last) / 1000, .1); last = now;
+  const dpr = Math.min(devicePixelRatio || 1, 2), W = Math.max(1, Math.round(canvas.clientWidth * dpr)), H = Math.max(1, Math.round(canvas.clientHeight * dpr));
+  if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
+  const s = scene, bg = css('--bg'), ink = css('--ink');
+  gl.viewport(0, 0, W, H); gl.clearColor(...bg, 1); gl.depthMask(true); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); if (!s) return;
+  if (playing && s.clips[clip]) { clock = (clock + dt) % (s.clips[clip].end || 1); animate(s, clip, clock); s.dirty = true; showTime(); draw(); }
+  if (held.size) travel();
+  const k = calm || flying ? 1 : 1 - Math.exp(-dt * 20); let rest = 0;
+  for (const q of ['yaw', 'pitch', 'dist', 'tan', 'aspect']) { const d = goal[q] - cam[q]; cam[q] += d * k; rest += Math.abs(d) / (q === 'dist' ? goal.dist : 1); }
+  cam.at = mix3(cam.at, goal.at, k); rest += len(sub(goal.at, cam.at)) / goal.dist;
+  if (k < 1 && rest > 1e-4) draw(); else snap();
+  const pulse = Math.max(0, 1 - (now - pulseAt) / 1100); if (pulse > 0) draw(); else if (s.fresh) { s.parts.forEach(n => { n.fresh = false; }); s.fresh = false; s.dirty = true; }
+  if (s.dirty) instances(s);
+  const eye = eyeOf(cam), fwd = mulv(dirOf(cam), -1), r = [Math.cos(cam.yaw), 0, -Math.sin(cam.yaw)], u = cross(r, fwd), asp = W / H, t = halfTan(cam, asp);
+  const far = len(sub(s.mid, eye)) + s.rad * 12, near = Math.max(far / 20000, Math.min(cam.dist * .05, Math.max(len(sub(s.mid, eye)) - s.rad * 1.5, cam.dist * .005)));
+  const vp = mul(perspective(t * asp, t, near, far), lookFrom(eye, r, u, fwd));
+  const L = s.lights, light = {nL: L.length, keyL: s.key, lvp: s.lvp, soft: s.soft, Lp: L.flatMap(l => [...l.pos, l.type]), Ld: L.flatMap(l => [...l.dir, l.out]), Lc: L.flatMap(l => l.c), Ls: L.flatMap(l => [l.size, l.in])};
+  if (!L.length) delete light.Lp, delete light.Ld, delete light.Lc, delete light.Ls;
+  gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE);
+  if (s.dirty && s.key >= 0) {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, sfbo); gl.viewport(0, 0, SM, SM); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(prog.depth); set(prog.depth, {vp: s.lvp, joints: 3});
+    gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 4);
+    for (const b of s.batches) if (!b.p.mat.glass) { set(prog.depth, {alpha: b.p.mat.u.alpha, cut: b.p.mat.u.cut}); drawBatch(prog.depth, b); }
+    gl.disable(gl.POLYGON_OFFSET_FILL); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H);
+  }
+  s.dirty = false;
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_CUBE_MAP, envTex); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, smap); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, backTex);
+  const main = prog.main; gl.useProgram(main);
+  set(main, {vp, eye, sh: s.sh, env: 0, smap: 1, back: 2, joints: 3, res: [W, H], pulse, ink, expo: 2 ** (s.hints.exposure || 0), tone: s.hints.tone || 0, ...light});
+  const paint = b => {
+    const m = b.p.mat; set(main, m.u); set(main, {thick: Math.min(...[0, 1, 2].map(i => b.items[0].hi[i] - b.items[0].lo[i])) * .5 || .01}); drawBatch(main, b);
+  };
+  const clear = b => b.p.mat.glass || b.p.mat.blend, solid = s.batches.filter(b => !clear(b)), see = s.batches.filter(clear);
+  if (wire) { gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1, 1); }
+  solid.forEach(paint); gl.disable(gl.POLYGON_OFFSET_FILL);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+  const f = prog.floor; gl.useProgram(f); gl.bindVertexArray(null); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1, 2);
+  set(f, {vp, eye, ink, smap: 1, floorAt: [s.mid[0], s.lo[1], s.mid[2], s.rad * 10], cell: s.cell, sky: s.up, ...light}); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.disable(gl.POLYGON_OFFSET_FILL);
+  if (see.length) {
+    if (see.some(b => b.p.mat.glass)) {
+      gl.activeTexture(gl.TEXTURE2);
+      if (backSize !== W + 'x' + H) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB8, W, H, 0, gl.RGB, gl.UNSIGNED_BYTE, null); backSize = W + 'x' + H;
+        for (const q of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, q, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); }
+      gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 0, 0, W, H); gl.generateMipmap(gl.TEXTURE_2D);
+    }
+    gl.useProgram(main); const z = b => dot(sub(point(b.skin ? ID : b.items[0].world, b.center), eye), fwd);
+    see.map(b => [z(b), b]).sort((a, b) => b[0] - a[0]).forEach(([, b]) => { gl.depthMask(b.p.mat.glass); paint(b); });
+  }
+  if (wire) { gl.useProgram(prog.line); set(prog.line, {vp, ink, joints: 3}); s.batches.forEach(b => drawBatch(prog.line, b, true)); }
+  gl.depthMask(true); gl.bindVertexArray(null); window.bobLive.frames++;
+}
+
+// ---- picking
+function pick(x, y) { // the part and point under a spot on the canvas, by ray and triangle
+  const b = canvas.getBoundingClientRect(), asp = aspect(), t = halfTan(cam, asp), fwd = mulv(dirOf(cam), -1), r = [Math.cos(cam.yaw), 0, -Math.sin(cam.yaw)], u = cross(r, fwd);
+  const d = norm(add(add(fwd, r, ((x - b.left) / b.width * 2 - 1) * t * asp), u, (1 - (y - b.top) / b.height * 2) * t));
+  return cast(scene, eyeOf(cam), d);
+}
+function cast(s, eye, d, anyHit = false) {
+  let best = 1 / 0, hit = null;
+  for (const q of s.batches) for (const n of q.items) if (n.show) for (const c of q.skin ? [ID] : n.copies || [ID]) {
+    const inv = q.skin ? ID : invert(mul(n.world, c)), o = point(inv, eye), e = vector(inv, d), P = q.skin ? skinned(s, q) : q.p.pos, I = q.p.idx;
+    if (!q.skin) { let a = 0, z = 1 / 0; for (let k = 0; k < 3; k++) { const p1 = (q.p.lo[k] - o[k]) / (e[k] || 1e-20), p2 = (q.p.hi[k] - o[k]) / (e[k] || 1e-20); a = Math.max(a, Math.min(p1, p2)); z = Math.min(z, Math.max(p1, p2)); } if (a > z * 1.00001 + 1e-9 || a > best) continue; }
+    for (let i = 0; i < I.length; i += 3) {
+      const a = I[i] * 3, b1 = I[i + 1] * 3, c1 = I[i + 2] * 3, ax = P[a], ay = P[a + 1], az = P[a + 2], ux = P[b1] - ax, uy = P[b1 + 1] - ay, uz = P[b1 + 2] - az, vx = P[c1] - ax, vy = P[c1 + 1] - ay, vz = P[c1 + 2] - az;
+      const px = e[1] * vz - e[2] * vy, py = e[2] * vx - e[0] * vz, pz = e[0] * vy - e[1] * vx, det = ux * px + uy * py + uz * pz; if (!det) continue;
+      const sx = o[0] - ax, sy = o[1] - ay, sz = o[2] - az, f = (sx * px + sy * py + sz * pz) / det; if (f < 0 || f > 1) continue;
+      const qx = sy * uz - sz * uy, qy = sz * ux - sx * uz, qz = sx * uy - sy * ux, g = (e[0] * qx + e[1] * qy + e[2] * qz) / det; if (g < 0 || f + g > 1) continue;
+      const w = (vx * qx + vy * qy + vz * qz) / det;
+      if (w > 0 && w < best) {
+        if (anyHit) return true; // Sky visibility only needs to know whether the ray is blocked.
+        best = w; hit = n;
+      }
+    }
+  }
+  return hit && {n: hit, at: add(eye, d, best)};
+}
+function select(n) { picked = n; if (scene) scene.dirty = true; info(); listParts(); draw(); }
+
+// ---- pointers: drag turns, right drag or two fingers move, pinch and wheel zoom
+const ptr = new Map(); let tap = null, lastTap = null;
+function pan(dx, dy) { const k = 2 * goal.dist * halfTan(goal, aspect()) / canvas.clientHeight, f = mulv(dirOf(goal), -1), r = [Math.cos(goal.yaw), 0, -Math.sin(goal.yaw)]; goal.at = add(add(goal.at, r, -dx * k), cross(r, f), dy * k); }
+canvas.addEventListener('pointerdown', e => {
+  canvas.setPointerCapture(e.pointerId); ptr.set(e.pointerId, [e.clientX, e.clientY]);
+  tap = ptr.size === 1 && e.button === 0 ? {x: e.clientX, y: e.clientY, t: e.timeStamp} : null;
+});
+canvas.addEventListener('pointermove', e => {
+  const p = ptr.get(e.pointerId); if (!p || !scene) return;
+  const dx = e.clientX - p[0], dy = e.clientY - p[1];
+  if (tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 6) return;
+  tap = null;
+  if (ptr.size === 1) {
+    if (e.buttons & 6 || e.shiftKey && !flying) pan(dx, dy); else turn(-dx * .008, dy * .008);
+  } else if (ptr.size === 2) {
+    const o = [...ptr].find(([i]) => i !== e.pointerId)[1], a = Math.hypot(p[0] - o[0], p[1] - o[1]), b = Math.hypot(e.clientX - o[0], e.clientY - o[1]);
+    if (a > 1 && b > 1) zoom(Math.log(a / b)); pan(dx / 2, dy / 2);
+  }
+  ptr.set(e.pointerId, [e.clientX, e.clientY]); moved = true; draw();
+});
+const drop = e => {
+  if (!ptr.delete(e.pointerId) || !scene) return;
+  if (e.type === 'pointerup' && tap && e.timeStamp - tap.t < 500) {
+    const h = pick(e.clientX, e.clientY);
+    if (lastTap && e.timeStamp - lastTap.t < 350 && Math.hypot(tap.x - lastTap.x, tap.y - lastTap.y) < 30) { h ? focusPart(h.n) : fit(scene.lo, scene.hi); moved = true; lastTap = null; }
+    else { select(h && h.n !== picked ? h.n : null); lastTap = {x: tap.x, y: tap.y, t: e.timeStamp}; }
+  }
+  tap = null;
+};
+canvas.addEventListener('pointerup', drop); canvas.addEventListener('pointercancel', drop);
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+canvas.addEventListener('wheel', e => { e.preventDefault(); if (!scene) return; zoom(Math.max(-80, Math.min(80, e.deltaY * (e.deltaMode ? 24 : 1))) * (e.ctrlKey ? .01 : .0016)); moved = true; draw(); }, {passive: false});
+addEventListener('gesturestart', e => e.preventDefault()); // Safari's page zoom
+function focusPart(n) { if (picked !== n) select(n); fit(n.lo, n.hi); moved = true; }
+
+// ---- page
+const unit = m => { // Bob's own units, or metres shown in whatever reads best
+  const u = scene.hints.unit; if (u && u !== 'm') return [m, u];
+  return scene.rad < .05 ? [m * 1000, 'mm'] : scene.rad < .5 ? [m * 100, 'cm'] : [m, 'm'];
+};
+const short = x => String(+x.toPrecision(3)), big = n => n.toLocaleString('en');
+const size = n => { const d = [0, 2, 1].map(k => n.hi[k] - n.lo[k]), u = unit(1); return d.map(x => short(x * u[0])).join(' x ') + ' ' + u[1]; };
+function info() {
+  const el = $('info'); el.textContent = ''; if (!scene || scene.empty && !scene.parts.length) return;
+  const rep = (state.parts || {}), n = picked, b = document.createElement('strong'); b.textContent = n ? n.name : '';
+  const faces = n ? rep[n.name] && rep[n.name].faces : Object.values(rep).reduce((a, p) => a + (p.faces || 0), 0), tris = n ? n.tris : scene.parts.reduce((a, p) => a + p.tris, 0);
+  el.append(b, (n ? ', ' : '') + size(n || scene) + ', ' + (faces ? big(faces) + ' faces' : big(tris) + ' triangles') + (n ? n.prims[0].mat.name && ', ' + n.prims[0].mat.name : ', grid ' + short(scene.cell * unit(1)[0]) + ' ' + unit(1)[1]));
+}
+function listParts() {
+  if (!scene || $('parts').hidden) return;
+  const ul = $('list'), top = ul.scrollTop, rows = []; ul.textContent = '';
+  const under = n => n.kids.map(k => scene.nodes[k]).flatMap(c => [...(c.mesh !== undefined ? [c] : []), ...under(c)]), has = n => n.mesh !== undefined || under(n).length;
+  const visit = (list, depth) => {
+    const sets = new Map();
+    for (const n of list.filter(has)) { // copies of one mesh share a row
+      const id = n.mesh !== undefined && !n.kids.length ? n.name.replace(/_\d+$/, '') + n.mesh : 'n' + n.i; if (!sets.has(id)) sets.set(id, []); sets.get(id).push(n);
+    }
+    for (const ns of sets.values()) {
+      const n = ns[0], parts = ns.flatMap(m => m.mesh !== undefined ? [m, ...under(m)] : under(m)), on = parts.some(p => p.show), rep = (state.parts || {})[n.name] || {};
+      const li = document.createElement('li'), a = document.createElement('button'), eye = document.createElement('button'), sm = document.createElement('small');
+      a.className = 'n'; a.style.paddingLeft = 8 + depth * 14 + 'px'; a.textContent = (ns.length > 1 ? n.name.replace(/_\d+$/, '') + ' ' : n.name + ' ');
+      sm.textContent = ns.length > 1 ? 'x' + ns.length : n.mesh === undefined ? 'group' : rep.watertight === false ? 'not closed' : ''; a.append(sm);
+      li.className = (on ? '' : 'off ') + (ns.includes(picked) ? 'sel' : ''); a.title = 'Focus on ' + n.name;
+      a.onclick = () => { const lo = [1 / 0, 1 / 0, 1 / 0], hi = [-1 / 0, -1 / 0, -1 / 0]; for (const p of parts) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], p.lo[k]); hi[k] = Math.max(hi[k], p.hi[k]); } select(parts[0]); fit(lo, hi); moved = true; };
+      eye.className = 'eye'; eye.textContent = on ? 'Hide' : 'Show'; eye.setAttribute('aria-label', eye.textContent + ' ' + n.name);
+      eye.onclick = () => { parts.forEach(p => { p.show = !on; }); scene.dirty = true; draw(); listParts(); };
+      li.append(a, eye); rows.push(li); if (ns.length === 1 && n.kids.length) visit(n.kids.map(k => scene.nodes[k]), depth + 1);
+    }
+  };
+  visit(scene.nodes.filter(n => n.up < 0), 0); ul.append(...rows); ul.scrollTop = top;
+  $('count').textContent = 'Parts, ' + scene.parts.length; $('warn').hidden = !(state.warnings || []).length; $('warn').textContent = (state.warnings || []).join('\n');
+}
+const press = (id, on) => $(id).setAttribute('aria-pressed', on);
+function panel(id, btn, on = $(id).hidden) { $(id).hidden = !on; press(btn, on); if (id === 'parts') listParts(); draw(); }
+$('frame').onclick = () => { if (scene) { select(null); fit(scene.lo, scene.hi); moved = true; } };
+$('camera').onclick = () => scene && scriptCamera();
+$('fly').onclick = () => fly(!flying);
+$('wire').onclick = () => { wire = !wire; press('wire', wire); draw(); };
+$('bparts').onclick = $('xparts').onclick = () => { if (innerWidth <= 720) panel('shot', 'render', false); panel('parts', 'bparts'); };
+$('all').onclick = () => { scene && scene.parts.forEach(p => { p.show = true; }); if (scene) scene.dirty = true; listParts(); draw(); };
+addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || /INPUT|SELECT/.test(e.target.tagName)) return;
+  const key = e.key.toLowerCase();
+  if (key === 'v' || flying && key === 'escape') { if (!e.repeat) $('fly').click(); return; }
+  if (flying && /^(w|a|s|d|q|e|shift)$/.test(key)) {
+    if (!e.repeat) { travel(); held.add(key); draw(); }
+    return;
+  }
+  const b = {f: 'frame', c: 'camera', w: 'wire', p: 'bparts', r: 'render'}[key], a = {ArrowLeft: [-.15, 0], ArrowRight: [.15, 0], ArrowUp: [0, .1], ArrowDown: [0, -.1]}[e.key];
+  if (b) { if (!e.repeat) $(b).click(); }
+  else if (a && scene && !e.target.closest('aside')) {
+    const k = flying ? -1 : 1; turn(k * a[0], k * a[1]); moved = true; draw(); e.preventDefault();
+  } else if (e.key === ' ' && e.target.tagName !== 'BUTTON' && scene && scene.clips.length) { $('play').click(); e.preventDefault(); }
+});
+addEventListener('keyup', e => {
+  const key = e.key.toLowerCase();
+  if (held.has(key)) { travel(); held.delete(key); draw(); }
+});
+addEventListener('blur', () => held.clear());
+document.addEventListener('visibilitychange', () => held.clear());
+// Animation
+function showTime() { const end = scene.clips[clip].end || 1; $('scrub').value = clock / end; $('time').textContent = clock.toFixed(1) + ' / ' + end.toFixed(1) + ' s'; }
+function play(on) { playing = on; $('play').textContent = on ? 'Pause' : 'Play'; press('play', on); last = performance.now(); draw(); }
+$('play').onclick = () => play(!playing);
+$('scrub').oninput = e => { play(false); clock = e.target.value * scene.clips[clip].end; animate(scene, clip, clock); scene.dirty = true; showTime(); draw(); };
+$('clip').onchange = e => { clip = +e.target.value; clock = 0; animate(scene, clip, 0); scene.dirty = true; showTime(); draw(); };
+function clips(s, old) {
+  $('anim').hidden = !s.clips.length; if (!s.clips.length) { playing = false; return; }
+  const was = old && old.clips[clip], k = was ? s.clips.findIndex(c => c.name === was.name) : -1; if (k < 0) clock = 0; clip = Math.max(k, 0); clock = Math.min(clock, s.clips[clip].end);
+  $('clip').replaceChildren(...s.clips.map((c, i) => new Option(c.name, i, i === clip, i === clip))); $('clip').hidden = s.clips.length < 2;
+  if (k < 0) play(!calm); animate(s, clip, clock); s.dirty = true; scene = s; showTime();
+}
+
+// ---- live updates from bob-live
+let state = {}, shownRev = 0, loading = null, busySince = 0, lost = 0;
+window.bobLive = {frames: 0, rev: 0, at: 0, fresh: [], get cam() { return goal; }, get scene() { return scene; }, snap, draw};
+function show(buf, rev) {
+  const old = scene, s = build(buf, state.hints || {}), first = !old; if (gl) upload(s);
+  s.cell = 10 ** Math.floor(Math.log10(s.rad * .5)); s.fresh = false; const names = new Map(), fresh = [];
+  for (const n of s.parts) { // keyed by path; equal names count up
+    let k = n.path; for (let i = 2; names.has(k); i++) k = n.path + '#' + i; names.set(k, n); n.key = k;
+    n.sum = n.prims.map(p => p.key).join() + n.world.map(x => x.toPrecision(5)).join() + (n.copies ? n.copies.length : '');
+  }
+  if (old) {
+    const was = new Map(old.parts.map(n => [n.key, n]));
+    for (const n of s.parts) { const o = was.get(n.key); if (!o || o.sum !== n.sum) { n.fresh = s.fresh = true; fresh.push(n.name); } if (o) n.show = o.show; }
+    picked = picked && names.get(picked.key) || null; if (gl) free(old);
+  }
+  scene = s; $('fly').disabled = false; if (s.fresh) pulseAt = performance.now();
+  clips(s, old);
+  if (first || !moved) { scriptCamera(); if (first) snap(); }
+  s.dirty = true; shownRev = rev; $('hello').hidden = true; info(); listParts(); draw();
+  Object.assign(bobLive, {rev, at: Date.now(), fresh}); status();
+}
+async function fetchModel(rev) {
+  if (loading) loading.abort(); const c = loading = new AbortController();
+  try {
+    const r = await fetch(url('model.glb?rev=' + rev), {signal: c.signal, cache: 'no-store'}); if (!r.ok) throw new Error('the model could not be loaded (' + r.status + ')');
+    const b = await r.arrayBuffer(); if (c.signal.aborted) return; show(b, rev);
+  } catch (e) { if (e.name !== 'AbortError') { console.error(e); $('hello').hidden = false; $('hello').textContent = 'The model could not be shown: ' + e.message; } }
+}
+function status() {
+  const el = $('status'), busy = state.status === 'building', wait = (performance.now() - busySince) / 1000; let t, c = '';
+  if (lost) t = lost > 2 ? 'Bob live has stopped' : 'Reconnecting';
+  else if (busy) { if (wait < .25 && el.textContent !== 'Connecting') { return; } t = 'Updating' + (wait >= 1 ? ' ' + wait.toFixed(0) + ' s' : ''); c = 'busy'; }
+  else if (state.status === 'error') t = 'Error';
+  else { t = 'Live' + (state.ms === undefined ? '' : ', built in ' + (state.ms < 1000 ? state.ms + ' ms' : (state.ms / 1000).toFixed(1) + ' s')); c = 'ok'; }
+  if (el.textContent !== t) el.textContent = t; el.className = c;
+}
+setInterval(() => { if (state.status === 'building') status(); if (state.render && state.render.status === 'busy') shot(); }, 250);
+function shot() {
+  const r = state.render || {}, img = $('pic').firstElementChild, busy = r.status === 'busy', note = $('note'); $('again').disabled = $('fine').disabled = busy; $('pic').className = busy ? 'busy' : '';
+  if (busy) { shot.t ||= performance.now(); note.textContent = 'Rendering ' + ((performance.now() - shot.t) / 1000).toFixed(0) + ' s'; return; }
+  shot.t = 0;
+  if (r.status === 'error') { note.textContent = r.error; return; }
+  if (!r.n) return;
+  if (shot.n !== r.n) { shot.n = r.n; img.src = saved ? saved.picture : url('render.png?n=' + r.n); img.hidden = false; }
+  note.textContent = 'Path traced by Bob in ' + (r.ms / 1000).toFixed(1) + ' s, ' + r.what + (!saved && r.rev !== state.rev ? '. The script has changed since.' : '');
+}
+// The comparison pane is beside the canvas on desktop and below it on mobile.
+// Reconstruct the current unsplit view, even for Again/Finer after a resize.
+function renderAspect() {
+  const view = canvas.getBoundingClientRect(), pane = $('shot').getBoundingClientRect();
+  const wide = innerWidth > 720;
+  const w = Math.round(view.width + (wide ? pane.width : 0));
+  const h = Math.round(view.height + (wide ? 0 : pane.height));
+  return (w || 1) / (h || 1);
+}
+async function render(fine) {
+  if (saved) { if (innerWidth <= 720) panel('parts', 'bparts', false); panel('shot', 'render', true); return; }
+  if (innerWidth <= 720) panel('parts', 'bparts', false); panel('shot', 'render', true); if (state.render && state.render.status === 'busy') return;
+  const flip = p => [p[0], -p[2], p[1]], a = renderAspect(), b = {fine: !!fine, aspect: Math.max(.4, Math.min(2.5, moved ? a : goal.aspect || 4 / 3))};
+  if (scene && (moved || !scene.g.cameras)) b.view = {at: flip(eyeOf(goal)), look: flip(goal.at), fov: 2 * Math.atan(halfTan(goal, b.aspect)) * 180 / Math.PI};
+  shot.t = performance.now(); $('note').textContent = 'Rendering'; $('pic').className = 'busy';
+  try { const r = await fetch(url('render'), {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(b)}); if (!r.ok) throw new Error(await r.text()); }
+  catch (e) { $('note').textContent = 'The render could not start: ' + e.message; $('pic').className = ''; }
+}
+$('render').onclick = () => $('shot').hidden ? render() : panel('shot', 'render', false);
+$('xshot').onclick = () => panel('shot', 'render', false); $('again').onclick = () => render(); $('fine').onclick = () => render(true);
+function update(s) {
+  const was = state.status; state = s; lost = 0; if (s.status === 'building' && was !== 'building') { busySince = performance.now(); setTimeout(status, 260); }
+  $('file').textContent = s.name; document.title = (s.status === 'error' ? 'Error, ' : '') + s.name + ', Bob';
+  if (s.status !== 'building') {
+    const e = s.error; $('error').hidden = !e;
+    if (e) { $('msg').textContent = e.message; $('src').hidden = !e.source; $('src').textContent = e.source || ''; $('last').textContent = s.rev ? 'The view shows the last version that worked.' : 'Save a fix and the model appears here.'; if (!s.rev) $('hello').hidden = true; }
+  }
+  status(); shot(); listParts(); if (gl && s.rev && s.rev !== shownRev && (!loading || loading.rev !== s.rev)) { fetchModel(s.rev); loading.rev = s.rev; } else info();
+}
+// ---- a page saved with --page: the model is in the file and nothing is loaded
+const saved = $('saved') && JSON.parse($('saved').textContent);
+async function openSaved() {
+  const name = saved.state.name, a = document.createElement('a'); a.href = 'https://github.com/bndrwe/bob'; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Bob';
+  document.querySelector('header b').replaceChildren(a); $('status').hidden = $('again').hidden = $('fine').hidden = true;
+  $('render').title = 'Show the path traced picture (R)'; $('render').textContent = document.querySelector('#shot h2').textContent = 'Picture'; $('render').disabled = $('render').hidden = !saved.picture;
+  $('hello').textContent = gl ? 'Opening the model' : 'This browser has no WebGL2, which the 3D view needs.' + (saved.picture ? ' The picture shows the model.' : ' Save still works.'); update({...saved.state, rev: 0}); if (!gl && saved.picture) render();
+  try {
+    const text = atob(saved.model), zip = new Uint8Array(text.length); for (let i = 0; i < zip.length; i++) zip[i] = text.charCodeAt(i);
+    const glb = await new Response(new Blob([zip]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); delete saved.model;
+    $('save').hidden = false;
+    $('save').onclick = () => { const l = document.createElement('a'); l.href = URL.createObjectURL(new Blob([glb], {type: 'model/gltf-binary'})); l.download = name + '.glb'; l.click(); setTimeout(() => URL.revokeObjectURL(l.href), 6e4); };
+    if (gl) { state.rev = 1; show(glb, 1); shot(); }
+  } catch (e) { console.error(e); $('hello').hidden = false; $('hello').textContent = 'The model could not be shown: ' + e.message; }
+}
+function connect() {
+  const es = new EventSource(url('events')); es.onmessage = e => update(JSON.parse(e.data));
+  es.onerror = () => { lost++; status(); if (es.readyState === 2) setTimeout(connect, 2000); };
+}
+if (gl) {
+  setup(); requestAnimationFrame(frame); new ResizeObserver(draw).observe(canvas); matchMedia('(prefers-color-scheme:dark)').addEventListener('change', draw);
+  canvas.addEventListener('webglcontextlost', e => e.preventDefault()); // phones drop it in the background
+  canvas.addEventListener('webglcontextrestored', () => { setup(); if (scene) { scene.batches.forEach(b => { b.edges = b.bj = b.bw = null; }); upload(scene); } draw(); });
+}
+saved ? openSaved() : connect();
+</script>
+</body>
+</html>

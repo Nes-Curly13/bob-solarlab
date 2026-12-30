@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="[[en||es]]">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bob-SolarLab | Nestor Giraldo</title>
+<meta name="description" content="[[A modelling experiment with Bob: a parametric solar park on real terrain in Colombia, with measured shade and a theoretical digital twin.||Un experimento de modelado con Bob: un parque solar paramétrico sobre terreno real en Colombia, con sombras medidas y un gemelo digital teórico.]]">
+<link rel="canonical" href="https://nes-curly13.github.io/bob-solarlab/[[||es/index.html]]">
+<link rel="alternate" hreflang="en" href="https://nes-curly13.github.io/bob-solarlab/">
+<link rel="alternate" hreflang="es" href="https://nes-curly13.github.io/bob-solarlab/es/index.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="[[Bob-SolarLab: how far can a scripted 3D engine take a solar park?||Bob-SolarLab: ¿hasta dónde llega un motor 3D por código con un parque solar?]]">
+<meta property="og:description" content="[[A parametric solar park on real terrain, with measured shade and a theoretical digital twin.||Un parque solar paramétrico sobre terreno real, con sombras medidas y un gemelo digital teórico.]]">
+<meta property="og:url" content="https://nes-curly13.github.io/bob-solarlab/[[||es/index.html]]">
+<meta property="og:image" content="https://nes-curly13.github.io/bob-solarlab/img/hero.png">
+<style>
+:root { color-scheme:light; --ink:#191919; --soft:#5c6670; --line:#dfe3e7; --grid:#e7e7e7; --axis:#c2c2c2; --bg:#fbfcfd;
+  --accent:#1f4f8f; --compact:#257de0; --medium:#f47230; --wide:#00b894; }
+* { box-sizing:border-box; }
+body { margin:0; font:17px/1.6 system-ui, "Segoe UI", sans-serif; color:var(--ink); background:var(--bg); }
+main, header div, footer { max-width:1040px; margin:0 auto; padding:0 20px; }
+header { padding:22px 0 24px; }
+.top { display:flex; justify-content:space-between; gap:16px; padding:0 0 40px; font-size:.95rem; }
+h1 { font-size:clamp(1.9rem, 5vw, 2.8rem); line-height:1.15; margin:0 0 14px; letter-spacing:-.02em; }
+h2 { font-size:1.45rem; margin:60px 0 10px; }
+h3 { font-size:1rem; margin:0 0 4px; }
+p, li { max-width:70ch; }
+.lead { font-size:1.15rem; color:var(--soft); }
+.note { font-size:.92rem; color:var(--soft); }
+img { width:100%; height:auto; display:block; border-radius:6px; }
+figure { margin:20px 0; } figcaption { color:var(--soft); font-size:.92rem; margin-top:8px; }
+a { color:var(--accent); }
+.tabs { display:flex; flex-wrap:wrap; gap:8px; margin:16px 0 12px; }
+button { font:inherit; padding:7px 15px; border:1px solid var(--line); border-radius:6px; background:#fff; color:var(--ink); cursor:pointer; }
+button[aria-pressed=true] { background:var(--accent); border-color:var(--accent); color:#fff; }
+:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+iframe { width:100%; height:min(70vh, 560px); border:1px solid var(--line); border-radius:6px; background:#fff; }
+.scroll { overflow-x:auto; }
+table { border-collapse:collapse; width:100%; font-variant-numeric:tabular-nums; font-size:.95rem; }
+th, td { text-align:left; padding:9px 14px 9px 0; border-bottom:1px solid var(--line); white-space:nowrap; }
+thead th { color:var(--soft); font-weight:600; white-space:normal; vertical-align:bottom; }
+.grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; }
+.grid figure { margin:0; }
+#twin { background:#fff; border:1px solid var(--line); border-radius:8px; padding:20px; margin-top:18px; }
+.controls { display:flex; flex-wrap:wrap; gap:14px 26px; align-items:end; }
+.controls .tabs { margin:0; }
+.controls label { flex:1 1 200px; font-size:.92rem; color:var(--soft); }
+.controls output { color:var(--ink); font-weight:600; }
+input[type=range] { width:100%; display:block; accent-color:var(--accent); height:26px; }
+.tiles { display:grid; grid-template-columns:repeat(5, 1fr); gap:14px; margin:22px 0; }
+.tiles span { display:block; font-size:.86rem; color:var(--soft); line-height:1.3; }
+.tiles b { font-size:1.45rem; font-weight:600; }
+.plots { display:grid; grid-template-columns:1fr 1fr; gap:26px; }
+.plots > div { position:relative; min-width:0; }
+.wide { grid-column:1 / -1; }
+svg { width:100%; height:auto; display:block; overflow:visible; }
+svg text { font:12px system-ui, "Segoe UI", sans-serif; fill:var(--soft); font-variant-numeric:tabular-nums; }
+#section text { font-size:16px; }
+.tip { position:absolute; pointer-events:none; background:#fff; border:1px solid var(--line); border-radius:6px; padding:5px 9px;
+  font-size:.86rem; box-shadow:0 2px 8px rgba(0,0,0,.1); transform:translate(-50%, -115%); white-space:nowrap; }
+details { margin-top:16px; } summary { cursor:pointer; color:var(--accent); }
+@media (max-width:760px) { .grid, .plots { grid-template-columns:1fr; } .tiles { grid-template-columns:1fr 1fr; } #section text { font-size:26px; } }
+footer { color:var(--soft); font-size:.85rem; padding-top:36px; padding-bottom:48px; }
+</style>
+</head>
+<body>
+<header><div>
+<div class="top"><span>Nestor Giraldo · <a href="https://github.com/Nes-Curly13">GitHub</a> · <a href="https://www.linkedin.com/in/nestorgiraldo/">LinkedIn</a></span><a href="[[{{root}}es/index.html||{{root}}index.html]]" hreflang="[[es||en]]" lang="[[es||en]]">[[Español||English]]</a></div>
+<h1>[[How far can a scripted 3D engine take a solar park?||¿Hasta dónde llega un motor 3D por código con un parque solar?]]</h1>
+<p class="lead">[[Bob-SolarLab is my experiment to test the modelling reach of Bob, a new 3D engine driven by short scripts.
+The test case is a 100 × 100 m solar park on real terrain in La Victoria, Valle del Cauca, Colombia: from the elevation data
+to a checked 3D model, measured shadows and a theoretical digital twin of its production.||Bob-SolarLab es mi experimento para probar
+los alcances de modelado de Bob, un motor 3D nuevo que funciona con guiones cortos. El caso de prueba es un parque solar de
+100 × 100 m sobre terreno real en La Victoria, Valle del Cauca, Colombia: desde los datos de elevación hasta un modelo 3D
+comprobado, sombras medidas y un gemelo digital teórico de su producción.]]</p>
+</div></header>
+<main>
+<figure><img src="{{root}}img/hero.png" width="1920" height="1080" alt="[[Rows of dark blue solar modules on a gently sloping plot||Filas de módulos solares azul oscuro sobre un lote con pendiente suave]]">
+<figcaption>[[Medium scenario: 1,748 modules, modelled and rendered in Bob.||Escenario medio: 1.748 módulos, modelados y renderizados en Bob.]]</figcaption></figure>
+
+<h2>[[Turn the model||Gira el modelo]]</h2>
+<p>[[One script builds every version. Only the distance between rows changes.||Un solo guion construye todas las versiones. Solo cambia la distancia entre filas.]]</p>
+<div class="tabs" role="group" aria-label="[[Model||Modelo]]">
+<button aria-pressed="false" data-v="compact">[[Compact||Compacto]]</button>
+<button aria-pressed="true" data-v="medium">[[Medium||Medio]]</button>
+<button aria-pressed="false" data-v="wide">[[Wide||Amplio]]</button>
+<button aria-pressed="false" data-v="context">[[1 km of terrain||1 km de terreno]]</button>
+</div>
+<iframe id="view" src="{{root}}view/medium.html" title="[[Interactive 3D model||Modelo 3D interactivo]]"></iframe>
+<div class="scroll" style="margin-top:22px"><table>
+<thead><tr><th>[[Scenario||Escenario]]</th><th>[[Row pitch||Distancia entre filas]]</th><th>GCR</th><th>[[Modules||Módulos]]</th><th>[[Module area||Área de módulos]]</th><th>[[Ground covered||Suelo cubierto]]</th><th>[[No row shade on 21 Dec (solar time)||Sin sombra entre filas el 21 dic (hora solar)]]</th></tr></thead>
+<tbody>
+{{park}}
+</tbody></table></div>
+
+<h2>[[Theoretical digital twin||Gemelo digital teórico]]</h2>
+<p>[[Pick a day and an hour. The section shows how the sun meets the rows, and the curves show what the park would deliver.
+A real digital twin is fed by a working plant. This one has no plant behind it: it replays 2025 weather
+through a physical model, hour by hour.||Elige un día y una hora. El corte muestra cómo llega el sol a las filas y las curvas, lo que entregaría el parque.
+Un gemelo digital real se alimenta de una planta en funcionamiento. Este no tiene una planta detrás: reproduce el clima de 2025
+con un modelo físico, hora por hora.]]</p>
+<section id="twin" aria-label="[[Digital twin||Gemelo digital]]">
+<div class="controls">
+<div class="tabs" role="group" aria-label="[[Scenario||Escenario]]">
+<button data-s="compact">[[Compact||Compacto]]</button><button data-s="medium">[[Medium||Medio]]</button><button data-s="wide">[[Wide||Amplio]]</button>
+</div>
+<label>[[Day||Día]]: <output id="dayText"></output><input id="day" type="range" min="0" max="364" value="336"></label>
+<label>[[Local time||Hora local]]: <output id="hourText"></output><input id="hour" type="range" min="0" max="11" value="1"></label>
+<button id="play">[[Play the day||Reproducir el día]]</button>
+</div>
+<div class="tiles">
+<div><span>[[Power now||Potencia ahora]]</span><b id="tPower"></b></div>
+<div><span>[[Energy this day||Energía del día]]</span><b id="tDay"></b></div>
+<div><span>[[Glass in row shade||Vidrio en sombra de filas]]</span><b id="tShade"></b></div>
+<div><span>[[Sun elevation||Elevación del sol]]</span><b id="tSun"></b></div>
+<div><span>[[Air temperature||Temperatura del aire]]</span><b id="tTemp"></b></div>
+</div>
+<div class="plots">
+<div class="wide"><h3>[[South–north section, to scale||Corte sur–norte, a escala]]</h3><svg id="section" viewBox="0 0 960 190" role="img" aria-label="[[Section of four rows with sun rays||Corte de cuatro filas con rayos de sol]]"></svg></div>
+<div><h3>[[Power through the day, kW||Potencia durante el día, kW]]</h3><svg id="curve" viewBox="0 0 460 230" role="img" aria-label="[[Hourly power of the chosen day||Potencia horaria del día elegido]]"></svg><div class="tip" hidden></div></div>
+<div><h3>[[Energy by month, MWh (2021–2025 mean)||Energía por mes, MWh (media 2021–2025)]]</h3><svg id="months" viewBox="0 0 460 230" role="img" aria-label="[[Mean energy by month||Energía media por mes]]"></svg><div class="tip" hidden></div></div>
+</div>
+<details><summary>[[Values as a table||Valores en tabla]]</summary>
+<div class="scroll"><table><thead><tr><th>[[Month||Mes]]</th><th>[[Compact||Compacto]], MWh</th><th>[[Medium||Medio]], MWh</th><th>[[Wide||Amplio]], MWh</th></tr></thead><tbody id="monthTable"></tbody></table></div>
+<div class="scroll" style="margin-top:14px"><table><thead><tr><th>[[Hour of the chosen day||Hora del día elegido]]</th><th>[[Compact||Compacto]], kW</th><th>[[Medium||Medio]], kW</th><th>[[Wide||Amplio]], kW</th></tr></thead><tbody id="hourTable"></tbody></table></div>
+</details>
+</section>
+
+<h3 style="margin-top:34px">[[A theoretical year||Un año teórico]]</h3>
+<div class="scroll"><table>
+<thead><tr><th>[[Scenario||Escenario]]</th><th>[[Weather||Clima]]</th><th>[[DC size||Potencia DC]]</th><th>[[Energy per year||Energía al año]]</th><th>[[Yield||Rendimiento]]</th><th>[[Lost to row shade||Pérdida por sombra de filas]]</th><th>[[Lost sky light||Pérdida de luz difusa]]</th></tr></thead>
+<tbody>
+{{energy}}
+</tbody></table></div>
+<p>[[Tight rows win here. The compact layout yields about 75 % more energy than the wide one from the same plot, and row shade costs it
+about 0.2 % a year. What wide rows buy is room to work, not energy.||Aquí ganan las filas juntas. El diseño compacto produce cerca de 75 % más energía que el amplio en el mismo
+lote, y la sombra entre filas le cuesta alrededor de 0,2 % al año. Lo que dan las filas separadas es espacio para trabajar, no energía.]]</p>
+<p class="note">[[The two weather cases show how uncertain the resource is. NASA POWER gives about a quarter less sun than the Global Solar
+Atlas at this point. The reference case bends its hourly pattern to the totals of the atlas, and lands 4 % under the atlas's own
+yield estimate. The low case uses NASA POWER as it is.||Los dos casos de clima muestran la incertidumbre del recurso solar. NASA POWER da cerca de una cuarta parte menos
+de sol que el Global Solar Atlas en este punto. El caso de referencia ajusta su patrón horario a los totales del atlas y queda 4 % por debajo del
+rendimiento que estima el propio atlas. El caso bajo usa NASA POWER sin ajustes.]]</p>
+<figure><img loading="lazy" src="{{root}}img/twin_day.gif" width="800" height="560" alt="[[The compact park through a December day, with modules coloured by power||El parque compacto durante un día de diciembre, con los módulos coloreados según su potencia]]"><figcaption>[[Bob as a display for the twin: the energy model recolours the modules of the compact park by power.||Bob como pantalla del gemelo: el modelo de energía colorea los módulos del parque compacto según su potencia.]]</figcaption></figure>
+
+<h2>[[Shade, predicted and measured||Sombra prevista y medida]]</h2>
+<p>[[The prediction is plane geometry: a section through two rows on the slope. The measurement does not depend on it. A camera
+in Bob looks from the sun, and any glass it cannot see is in shade. These are the values for 21 December.||La predicción es geometría plana: un corte por dos filas sobre la pendiente. La medición no
+depende de ella. Una cámara en Bob mira desde el sol, y todo vidrio que no ve está en sombra. Estos son los valores del 21 de diciembre.]]</p>
+<div class="scroll"><table>
+<thead><tr><th>[[Scenario||Escenario]]</th><th>[[Solar time||Hora solar]]</th><th>[[Predicted shaded glass||Vidrio en sombra, previsto]]</th><th>[[Measured in Bob||Medido en Bob]]</th></tr></thead>
+<tbody>
+{{shade}}
+</tbody></table></div>
+<p>[[I repeated the check at 24 more sun positions through the year. In 23 of them both methods agree within one point.
+The other one differs by 4.9 points, with the sun almost parallel to the glass, when hardly any direct light enters.||Repetí la comprobación en otras 24 posiciones del sol a lo largo del año. En 23, ambos métodos difieren un punto
+o menos. En la otra difieren 4,9 puntos, con el sol casi paralelo al vidrio, cuando apenas entra luz directa.]]</p>
+<div class="grid" style="margin-top:22px">
+<figure><img loading="lazy" src="{{root}}img/shadow_compact_1730.png" alt="[[Compact rows with broad shadow bands||Filas compactas con franjas anchas de sombra]]"><figcaption>[[Compact||Compacto]], 17:30</figcaption></figure>
+<figure><img loading="lazy" src="{{root}}img/shadow_medium_1730.png" alt="[[Medium rows with a thin shadow line||Filas medias con una línea fina de sombra]]"><figcaption>[[Medium||Medio]], 17:30</figcaption></figure>
+<figure><img loading="lazy" src="{{root}}img/shadow_wide_1730.png" alt="[[Wide rows without shadow on the modules||Filas amplias sin sombra en los módulos]]"><figcaption>[[Wide||Amplio]], 17:30</figcaption></figure>
+</div>
+<figure><img loading="lazy" src="{{root}}img/day_compact.gif" width="800" height="450" alt="[[Shadows on the compact scenario through 21 December||Sombras en el escenario compacto durante el 21 de diciembre]]"><figcaption>[[Compact scenario through 21 December. The modules are pale to make shadows readable.||Escenario compacto durante el 21 de diciembre. Los módulos son claros para que se lean las sombras.]]</figcaption></figure>
+
+<h2>[[What I learned about Bob||Qué aprendí de Bob]]</h2>
+<div class="plots">
+<div><h3>[[Where it surprised me||Donde me sorprendió]]</h3><ul>
+<li>[[The whole park, with its 1,292 to 2,280 modules, builds in hundredths of a second and exports to a GLB of about 100 KB.||El parque completo, de 1.292 a 2.280 módulos, se genera en centésimas de segundo y se exporta a un GLB de unos 100 KB.]]</li>
+<li>[[Design rules live in the script. If a table stands in a road or a row collides, the build stops and says why.||Las reglas de diseño viven en el guion. Si una mesa invade un camino o una fila choca, la construcción se detiene y dice por qué.]]</li>
+<li>[[It works as a measuring instrument, not only a renderer: its visibility count gave me the shaded area.||Sirve como instrumento de medición y no solo de render: su conteo de visibilidad me dio el área en sombra.]]</li>
+</ul></div>
+<div><h3>[[Where it stops||Donde se queda corto]]</h3><ul>
+<li>[[No GIS: elevation data and coordinates need another tool, and the terrain enters as a mesh.||No tiene SIG: la elevación y las coordenadas necesitan otra herramienta, y el terreno entra como malla.]]</li>
+<li>[[No energy physics. The production model is separate and only sends results back to Bob.||No tiene física de energía. El modelo de producción va aparte y solo le devuelve resultados a Bob.]]</li>
+<li>[[It is young. Its orthographic camera ignores the field of view, which I found by testing and not in its documentation.||Es joven. Su cámara ortográfica ignora el campo de visión, algo que descubrí con pruebas y no en su documentación.]]</li>
+</ul></div>
+</div>
+
+<h2>[[From terrain to model||Del terreno al modelo]]</h2>
+<figure><img loading="lazy" src="{{root}}img/context.png" alt="[[The plot on one square kilometre of hilly terrain||El lote en un kilómetro cuadrado de terreno ondulado]]"><figcaption>[[1 × 1 km of Copernicus GLO-30 relief, without vertical exaggeration.||1 × 1 km de relieve Copernicus GLO-30, sin exageración vertical.]]</figcaption></figure>
+<p>[[A plane fitted to the 30 m elevation model gives the plot a 5.05 % slope. The park, its roads and tables are also exported as
+GeoJSON for any GIS.||Un plano ajustado al modelo de elevación de 30 m da al lote una pendiente de 5,05 %. El parque, sus caminos y mesas también se exportan
+en GeoJSON para cualquier SIG.]]</p>
+
+<h2>[[Limits||Límites]]</h2>
+<ul>
+<li>[[The production figures are theoretical. They are not validated against a plant and are no basis for an investment.||Las cifras de producción son teóricas. No están validadas con una planta ni sirven de base para una inversión.]]</li>
+<li>[[I assumed 550 W modules, typical system losses and no outages beyond 1 %.||Supuse módulos de 550 W, pérdidas típicas del sistema y paradas de solo 1 %.]]</li>
+<li>[[The location is a demonstration point. Ownership, land use, flooding and grid access were not studied, and there is no link to any existing solar park.||La ubicación es un punto de demostración. No estudié propiedad, uso del suelo, inundación ni conexión eléctrica, y no hay relación con ningún parque existente.]]</li>
+<li>[[The plot is a graded plane. The elevation model departs from it by up to 2.5 m, and it includes vegetation and buildings.||El lote es un plano nivelado. El modelo de elevación se aparta de él hasta 2,5 m e incluye vegetación y edificios.]]</li>
+<li>[[The structure is illustrative and was not engineered.||La estructura es ilustrativa y no tiene cálculo de ingeniería.]]</li>
+</ul>
+</main>
+<footer>
+<p>[[Developed by||Desarrollado por]] Nestor Giraldo (<a href="https://github.com/Nes-Curly13">GitHub</a>, <a href="https://www.linkedin.com/in/nestorgiraldo/">LinkedIn</a>) [[with the help of||con ayuda de]] <a href="https://claude.com/claude-code">Claude Code</a>, [[Anthropic's AI coding agent, which wrote the code and ran the checks||el agente de programación con IA de Anthropic, que escribió el código y ejecutó las comprobaciones]]. <a href="https://github.com/Nes-Curly13/bob-solarlab">[[Source code||Código fuente]]</a>.</p>
+<p>[[Modelled with||Modelado con]] <a href="https://github.com/Bndrwe/bob">Bob</a> 1.4 (MIT). [[Energy model built on||Modelo de energía basado en]] <a href="https://pvlib-python.readthedocs.io">pvlib</a>.</p>
+<p>[[Hourly weather: NASA Langley Research Center, POWER Project. Yearly solar resource: Global Solar Atlas, The World Bank Group and Solargis, CC BY 4.0.||Clima horario: NASA Langley Research Center, proyecto POWER. Recurso solar anual: Global Solar Atlas, Grupo Banco Mundial y Solargis, CC BY 4.0.]]</p>
+<p lang="en">Terrain: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30.</p>
+</footer>
+<script src="{{root}}data/twin.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const locale = "[[en-GB||es-CO]]";
+const fmt = (x, d = 0) => (Math.abs(x) < 0.5 * 10 ** -d ? 0 : x).toLocaleString("[[en-US||de-DE]]", { minimumFractionDigits: d, maximumFractionDigits: d });
+const names = { compact: "[[Compact||Compacto]]", medium: "[[Medium||Medio]]", wide: "[[Wide||Amplio]]" };
+
+document.querySelectorAll("button[data-v]").forEach((b, _, all) => b.addEventListener("click", () => {
+  $("view").src = "{{root}}view/" + b.dataset.v + ".html";
+  all.forEach(o => o.setAttribute("aria-pressed", o === b));
+}));
+
+const NS = "http://www.w3.org/2000/svg";
+const state = { s: "compact", timer: null };
+const H = TWIN.hours;
+const clock = h => String(TWIN.firstHour + h).padStart(2, "0") + ":30";
+const dateOf = d => new Date(Date.UTC(TWIN.year, 0, 1 + d));
+const monthName = (m, w) => new Date(Date.UTC(2025, m, 1)).toLocaleDateString(locale, { month: w, timeZone: "UTC" });
+const color = s => `var(--${s})`;
+
+function add(svg, tag, attrs, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text !== undefined) e.textContent = text;
+  svg.append(e);
+  return e;
+}
+
+function tip(svg, x, y, value, label) {
+  const t = svg.parentElement.querySelector(".tip"), b = document.createElement("b");
+  t.hidden = false;
+  b.textContent = value;
+  t.replaceChildren(b, " " + label);
+  const k = svg.clientWidth / svg.viewBox.baseVal.width;
+  t.style.left = Math.min(Math.max(x * k, 60), svg.clientWidth - 60) + "px";
+  t.style.top = svg.offsetTop + y * k + "px";
+}
+const hideTip = svg => { svg.parentElement.querySelector(".tip").hidden = true; };
+
+function axes(svg, top, step, L, R, T, B) {
+  for (let v = 0; v <= top + 1e-9; v += step) {
+    const y = B - v / top * (B - T);
+    add(svg, "line", { x1: L, x2: R, y1: y, y2: y, stroke: v ? "var(--grid)" : "var(--axis)" });
+    add(svg, "text", { x: L - 8, y: y + 4, "text-anchor": "end" }, fmt(v));
+  }
+}
+
+function drawSection(i) {
+  const svg = $("section"), pitch = TWIN.scenarios[state.s].pitch;
+  svg.replaceChildren();
+  const rad = TWIN.tilt * Math.PI / 180, c = Math.cos(rad), k = Math.sin(rad), len = TWIN.moduleLength, scale = 46, low = 0.6;
+  const south = TWIN.south[i], rise = TWIN.rise[i], up = TWIN.direct[i] === 1 && rise > 0;
+  const X = x => 60 + x * scale, Y = z => 158 - z * scale;
+  const ground = x => x * TWIN.slopeNorth;
+  add(svg, "line", { x1: 0, x2: 960, y1: Y(ground(-1.3)), y2: Y(ground(19.5)), stroke: "#8a9a5b", "stroke-width": 3 });
+  add(svg, "text", { x: 0, y: 184 }, "[[South||Sur]]");
+  add(svg, "text", { x: 960, y: 184, "text-anchor": "end" }, "[[North||Norte]]");
+  const e = rise / south, y0 = -pitch + len * c, z0 = len * k - TWIN.slopeNorth * pitch;
+  const depth = up && south > 0 ? Math.min(Math.max((z0 + e * y0) / (k + e * c), 0), len) : 0;
+  const rows = Math.floor((19 - len * c) / pitch) + 1;
+  if (up) for (let r = 0; r < rows; r++) {
+    const x = r * pitch + len * c, z = ground(r * pitch) + low + len * k;       // upper edge of a row
+    const n = Math.hypot(south, rise), dx = -south / n, dz = rise / n;
+    const back = r < rows - 1 && depth > 0 ? (pitch - len * c + depth * c) / -dx : 0.9;
+    const out = Math.min(4, (3.3 - z) / dz);                                    // stay inside the drawing
+    add(svg, "line", { x1: X(x + dx * out), y1: Y(z + dz * out), x2: X(x - dx * back), y2: Y(z - dz * back), stroke: "#f2a600", "stroke-width": 1.5 });
+  }
+  for (let r = 0; r < rows; r++) {
+    const x = r * pitch, z = ground(x) + low, m = len / 2;
+    add(svg, "line", { x1: X(x + m * c), y1: Y(z + m * k), x2: X(x + m * c), y2: Y(ground(x + m * c)), stroke: "#8d9296", "stroke-width": 3 });
+    add(svg, "line", { x1: X(x), y1: Y(z), x2: X(x + len * c), y2: Y(z + len * k), stroke: color(state.s), "stroke-width": 6 });
+    if (r && depth > 0.01) add(svg, "line", { x1: X(x), y1: Y(z), x2: X(x + depth * c), y2: Y(z + depth * k), stroke: "#191919", "stroke-width": 6 });
+  }
+  const message = !up ? "[[No direct sun: hidden by the hills or by cloud||Sin sol directo: lo tapan los cerros o las nubes]]"
+    : depth > 0.01 ? "[[Black: glass shaded by the row in front||Negro: vidrio en sombra de la fila de adelante]]"
+    : "[[No row shades another||Ninguna fila da sombra a otra]]";
+  add(svg, "text", { x: 480, y: 184, "text-anchor": "middle" }, message);
+}
+
+function drawCurve(day, hour) {
+  const svg = $("curve"), S = TWIN.scenarios[state.s], L = 48, R = 448, T = 14, B = 196, top = 1200;
+  svg.replaceChildren();
+  axes(svg, top, 300, L, R, T, B);
+  const x = h => L + 14 + h / (H - 1) * (R - L - 28), y = v => B - v / top * (B - T);
+  const v = S.ac.slice(day * H, day * H + H);
+  for (let h = 0; h < H; h += 2) add(svg, "text", { x: x(h), y: 216, "text-anchor": "middle" }, clock(h));
+  const pts = v.map((p, h) => `${x(h)},${y(p)}`).join(" ");
+  add(svg, "polygon", { points: `${x(0)},${B} ${pts} ${x(H - 1)},${B}`, fill: color(state.s), opacity: 0.1 });
+  add(svg, "polyline", { points: pts, fill: "none", stroke: color(state.s), "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" });
+  add(svg, "line", { x1: x(hour), x2: x(hour), y1: T, y2: B, stroke: "var(--axis)" });
+  add(svg, "circle", { cx: x(hour), cy: y(v[hour]), r: 6, fill: color(state.s), stroke: "#fff", "stroke-width": 2 });
+  const hover = add(svg, "line", { y1: T, y2: B, stroke: "var(--soft)", visibility: "hidden" });
+  const hit = add(svg, "rect", { x: L, y: T, width: R - L, height: B - T, fill: "transparent", style: "cursor:pointer" });
+  const at = ev => {
+    const b = svg.getBoundingClientRect();
+    return Math.min(H - 1, Math.max(0, Math.round(((ev.clientX - b.left) * 460 / b.width - L - 14) / (R - L - 28) * (H - 1))));
+  };
+  hit.addEventListener("pointermove", ev => {
+    const h = at(ev);
+    for (const a of ["x1", "x2"]) hover.setAttribute(a, x(h));
+    hover.setAttribute("visibility", "visible");
+    tip(svg, x(h), y(v[h]), fmt(v[h]) + " kW", clock(h));
+  });
+  hit.addEventListener("pointerleave", () => { hover.setAttribute("visibility", "hidden"); hideTip(svg); });
+  hit.addEventListener("click", ev => { $("hour").value = at(ev); hideTip(svg); update(); });
+}
+
+function drawMonths() {
+  const svg = $("months"), v = TWIN.scenarios[state.s].months, L = 48, R = 448, T = 14, B = 196, top = 200, band = (R - L) / 12;
+  svg.replaceChildren();
+  axes(svg, top, 50, L, R, T, B);
+  v.forEach((e, m) => {
+    const w = 20, x = L + m * band + (band - w) / 2, y = B - e / top * (B - T), name = monthName(m, "long");
+    const bar = add(svg, "path", { d: `M${x},${B}V${y + 4}q0,-4 4,-4h${w - 8}q4,0 4,4V${B}Z`, fill: color(state.s) });
+    add(svg, "text", { x: x + w / 2, y: 216, "text-anchor": "middle" }, monthName(m, "narrow"));
+    const hit = add(svg, "rect", { x: L + m * band, y: T, width: band, height: B - T, fill: "transparent", tabindex: 0, role: "img", "aria-label": `${name}: ${fmt(e, 1)} MWh` });
+    const on = () => { bar.setAttribute("opacity", 0.75); tip(svg, x + w / 2, y, fmt(e, 1) + " MWh", name); };
+    const off = () => { bar.removeAttribute("opacity"); hideTip(svg); };
+    hit.addEventListener("pointerenter", on); hit.addEventListener("focus", on);
+    hit.addEventListener("pointerleave", off); hit.addEventListener("blur", off);
+  });
+}
+
+function rowsOf(id, labels, cell) {
+  $(id).replaceChildren(...labels.map((label, i) => {
+    const tr = document.createElement("tr"), th = document.createElement("th");
+    th.textContent = label; th.scope = "row"; tr.append(th);
+    for (const s in TWIN.scenarios) { const td = document.createElement("td"); td.textContent = cell(TWIN.scenarios[s], i); tr.append(td); }
+    return tr;
+  }));
+}
+
+function update() {
+  const day = +$("day").value, hour = +$("hour").value, i = day * H + hour, S = TWIN.scenarios[state.s];
+  $("dayText").textContent = dateOf(day).toLocaleDateString(locale, { day: "numeric", month: "long", timeZone: "UTC" });
+  $("hourText").textContent = clock(hour);
+  $("tPower").textContent = fmt(S.ac[i]) + " kW";
+  $("tDay").textContent = fmt(S.ac.slice(day * H, day * H + H).reduce((a, b) => a + b, 0) / 1000, 1) + " MWh";
+  $("tShade").textContent = fmt(S.shade[i], 1) + " %";
+  $("tSun").textContent = fmt(TWIN.elevation[i], 0) + "°";
+  $("tTemp").textContent = fmt(TWIN.temp[i], 1) + " °C";
+  drawSection(i);
+  drawCurve(day, hour);
+  rowsOf("hourTable", Array.from({ length: H }, (_, h) => clock(h)), (s, h) => fmt(s.ac[day * H + h]));
+}
+
+function choose(s) {
+  state.s = s;
+  document.querySelectorAll("button[data-s]").forEach(b => b.setAttribute("aria-pressed", b.dataset.s === s));
+  drawMonths();
+  update();
+}
+
+function stop() { clearInterval(state.timer); state.timer = null; $("play").textContent = "[[Play the day||Reproducir el día]]"; }
+$("play").addEventListener("click", () => {
+  if (state.timer) return stop();
+  $("play").textContent = "[[Stop||Detener]]";
+  $("hour").value = 0; update();
+  state.timer = setInterval(() => {
+    if (+$("hour").value >= H - 1) return stop();
+    $("hour").value = +$("hour").value + 1; update();
+  }, 600);
+});
+document.querySelectorAll("button[data-s]").forEach(b => b.addEventListener("click", () => choose(b.dataset.s)));
+$("day").addEventListener("input", update);
+$("hour").addEventListener("input", () => { if (state.timer) stop(); update(); });
+rowsOf("monthTable", Array.from({ length: 12 }, (_, m) => monthName(m, "long")), (s, m) => fmt(s.months[m], 1));
+choose("compact");
+</script>
+</body>
+</html>
